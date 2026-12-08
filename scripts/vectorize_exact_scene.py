@@ -17,7 +17,7 @@ SRC = ROOT / 'assets' / 'profile-src' / 'exact-cherry'
 REFERENCE = ROOT / 'assets' / 'profile-src' / 'cherry-bamboo-cat.webp'
 OUT = ROOT / 'assets' / 'profile' / 'cherry-bamboo-cat-animated.svg'
 SCALE = 4
-COLOR_STEP = 4
+COLOR_STEP = 8
 LOW_W = 358
 LOW_H = 274
 
@@ -170,6 +170,41 @@ def prepare_layer(layer):
             element_at[y, x] = index
             if index < 0:
                 arr[y, x, 3] = 0
+
+    # Hundreds of tiny connected clusters are visually useful but expensive for
+    # GitHub/browser SVG compositing. Keep the granular look by assigning
+    # scattered clusters to a small number of deterministic motion cohorts.
+    cohort_target = 48 if layer['name'] == 'cherry-canopy' else 12
+    cohort_count = min(cohort_target, len(elements))
+
+    def scatter_score(element):
+        return (
+            math.sin(element['cx'] * 12.9898 + element['cy'] * 78.233 + element['index'] * 4.123)
+            * 43758.5453
+        ) % 1
+
+    ranked = sorted(elements, key=scatter_score)
+    cohort_of = {}
+    representatives = {}
+    for rank, element in enumerate(ranked):
+        cohort = rank % cohort_count
+        cohort_of[element['index']] = cohort
+        representatives.setdefault(cohort, element)
+
+    for y in range(h):
+        for x in range(w):
+            index = element_at[y, x]
+            element_at[y, x] = cohort_of.get(index, -1) if index >= 0 else -1
+
+    elements = [
+        {
+            'index': cohort,
+            'count': sum(item['count'] for item in elements if cohort_of[item['index']] == cohort),
+            'cx': representatives[cohort]['cx'],
+            'cy': representatives[cohort]['cy'],
+        }
+        for cohort in range(cohort_count)
+    ]
 
     return {
         'name': layer['name'],
