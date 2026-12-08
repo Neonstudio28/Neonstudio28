@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/profile/cherry-cat-diorama.webp" width="600" alt="Animated pixel-art floating island: a small cat sits beneath the massive trunk and blossom-bearing branches of a cherry tree while petals fall through lantern light."></p>
+<img src="assets/profile/cherry-bamboo-cat-animated.svg" width="100%" alt="Animated pixel-art cherry tree and cat in a bamboo garden, preserving the supplied artwork exactly with falling petals, lantern flicker, and fireflies.">
 
 <p align="center"><a href="https://github.com/Neonstudio28/PalmCODE">PalmCODE</a> &nbsp;·&nbsp; <a href="https://github.com/Neonstudio28/portfolio-site">portfolio-site</a> &nbsp;·&nbsp; <a href="https://github.com/Neonstudio28/ASCII-PFP-Maker">ASCII-PFP-Maker</a> &nbsp;·&nbsp; <a href="https://gemini-macos.vercel.app">macOS 26 web</a></p>
 

@@ -186,6 +186,57 @@ function hero() {
   write('hero.svg', body);
 }
 
+/* ------------------------------------------------------- exact cherry scene */
+
+function exactCherryScene() {
+  const image = fs.readFileSync(path.join(SRC, 'cherry-bamboo-cat.webp')).toString('base64');
+  const colors = ['#ffd2da', '#f7aebf', '#e989a5', '#c96b8a'];
+  const petals = Array.from({ length: 42 }, (_, i) => {
+    const x = 95 + ((i * 167) % 1245);
+    const y = 20 + ((i * 89) % 430);
+    const scale = (0.72 + (i % 5) * 0.14).toFixed(2);
+    const rot = (i * 37) % 180;
+    const dur = (9 + (i % 7) * 1.25).toFixed(2);
+    const delay = (-((i * 2.37) % 15)).toFixed(2);
+    const sway = (i % 2 ? 1 : -1) * (42 + (i % 5) * 18);
+    const fill = colors[i % colors.length];
+    return `<g transform="translate(${x} ${y})"><g class="petal" style="--dur:${dur}s;--delay:${delay}s;--sway:${sway}px"><g transform="rotate(${rot}) scale(${scale})" shape-rendering="crispEdges"><path d="M-7-2H1V-5H6V1H3V5H-2V3H-7Z" fill="${fill}"/><rect x="-1" y="-1" width="3" height="2" fill="#ffe1e6" opacity=".55"/></g></g></g>`;
+  }).join('');
+  const fireflies = Array.from({ length: 9 }, (_, i) => {
+    const x = 470 + ((i * 137) % 780);
+    const y = 290 + ((i * 97) % 430);
+    const delay = (-(i * 0.83)).toFixed(2);
+    return `<g class="firefly" style="--delay:${delay}s" transform="translate(${x} ${y})"><rect x="-4" y="-4" width="10" height="10" fill="#ffb857" opacity=".08"/><rect x="-1" y="-1" width="4" height="4" fill="${i % 3 ? '#ffd977' : '#cfff8a'}"/></g>`;
+  }).join('');
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="1435" height="1096" viewBox="0 0 1435 1096" role="img" aria-label="Animated pixel-art cherry tree and cat in a bamboo garden">
+<title>Cat beneath a cherry tree in a bamboo garden</title>
+<defs>
+  <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#ffc76d" stop-opacity=".48"/>
+    <stop offset=".34" stop-color="#ff9f43" stop-opacity=".2"/>
+    <stop offset="1" stop-color="#ff9f43" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<style>
+  .petal{opacity:0;animation:fall var(--dur) linear var(--delay) infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes fall{0%{opacity:0;transform:translate(0,-160px) rotate(0deg)}7%{opacity:.78}76%{opacity:.72}100%{opacity:0;transform:translate(var(--sway),980px) rotate(315deg)}}
+  .lantern{mix-blend-mode:screen;animation:lantern 4.8s ease-in-out infinite}
+  @keyframes lantern{0%,100%{opacity:.16}28%{opacity:.23}52%{opacity:.18}76%{opacity:.27}}
+  .firefly{opacity:0;animation:firefly 6.4s ease-in-out infinite;animation-delay:var(--delay)}
+  @keyframes firefly{0%,100%{opacity:0}38%{opacity:.12}50%{opacity:.82}68%{opacity:.16}}
+  image{image-rendering:pixelated}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}.petal{opacity:.45}.lantern{opacity:.14}.firefly{opacity:.25}}
+</style>
+<image href="data:image/webp;base64,${image}" x="0" y="0" width="1435" height="1096" preserveAspectRatio="none"/>
+<ellipse class="lantern" cx="383" cy="600" rx="225" ry="164" fill="url(#lanternGlow)"/>
+<ellipse class="lantern" cx="383" cy="600" rx="82" ry="58" fill="url(#lanternGlow)" opacity=".18"/>
+${fireflies}
+${petals}
+
+</svg>`;
+  write('cherry-bamboo-cat-animated.svg', body);
+}
+
 /* ---------------------------------------------------------------- cards */
 
 function frameOpen(w, h, label) {
@@ -296,6 +347,7 @@ ${frameClose}`;
 /* ---------------------------------------------------------------- run */
 
 hero();
+exactCherryScene();
 palmTile(
   await raster('palm-cold-boot.png', 826, 224, 74),
   await raster('palm-icon.png', 180, 180, 82),
