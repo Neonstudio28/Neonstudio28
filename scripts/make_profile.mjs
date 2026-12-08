@@ -295,9 +295,69 @@ ${frameClose}`;
   write('tile-more.svg', s);
 }
 
+
+function cherryTerminalHero() {
+  const W = 900, H = 520;
+  const artData = fs.readFileSync(path.join(SRC, 'cherry-garden-exact.webp')).toString('base64');
+  const art = `data:image/webp;base64,${artData}`;
+  const prompt = 'try "render a cat under cherry blossoms"';
+  const cursorX = 82 + fontWidth(MONO, prompt, 13) + 10;
+  const pink = '#e7a4a8';
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Neonstudio28 terminal profile card with cherry garden artwork">
+<title>Neonstudio28 — cherry garden terminal</title>
+<defs>
+  <clipPath id="outer"><rect x="8" y="8" width="884" height="504" rx="18"/></clipPath>
+  <clipPath id="artclip"><rect x="44" y="80" width="470" height="360" rx="9"/></clipPath>
+</defs>
+<style>
+  image{image-rendering:pixelated}
+  .cursor{animation:blink 1.1s steps(1) infinite}
+  @keyframes blink{0%,52%{opacity:1}53%,100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="${W}" height="${H}" fill="#05070b"/>
+<g clip-path="url(#outer)">
+  <rect x="8" y="8" width="884" height="504" rx="18" fill="#090c10"/>
+  <rect x="8" y="8" width="884" height="38" fill="#12161c"/>
+  <circle cx="31" cy="27" r="5.5" fill="#ff665f"/><circle cx="50" cy="27" r="5.5" fill="#f7bd4f"/><circle cx="69" cy="27" r="5.5" fill="#43c465"/>
+  ${mono('~/Neonstudio28', W / 2, 32, 12, C.dim, { anchor: 'middle' })}
+
+  <rect x="26" y="60" width="848" height="374" rx="12" fill="#07090c" stroke="${C.line}"/>
+  <rect x="44" y="80" width="470" height="360" rx="9" fill="#000"/>
+  <image href="${art}" x="44" y="80" width="470" height="360" preserveAspectRatio="xMidYMid meet" clip-path="url(#artclip)"/>
+  <rect x="44" y="80" width="470" height="360" rx="9" fill="none" stroke="#1d252e"/>
+  <path d="M538 86V414" stroke="${C.lineSoft}" stroke-width="1.4"/>
+
+  ${bold('Neonstudio28', 570, 105, 23, C.ink)}
+  ${mono('Neon · builder of small worlds', 570, 128, 11, C.dim)}
+
+  ${mono('About', 570, 168, 13, C.ink)}
+  ${sans('Builds tools, games and pixel worlds.', 570, 191, 14, C.soft)}
+  ${sans('Experiments with agents, graphics, sound.', 570, 211, 14, C.soft)}
+  <path d="M570 228H850" stroke="${C.lineSoft}"/>
+
+  ${mono('Stack', 570, 260, 13, C.ink)}
+  ${mono('TypeScript · Python · Rust · WebGPU', 570, 285, 12.5, C.soft)}
+
+  ${mono('Elsewhere', 570, 326, 13, C.ink)}
+  ${mono('PalmCODE · portfolio-site', 570, 350, 12, pink)}
+  ${mono('ASCII-PFP-Maker · 45openjam', 570, 372, 12, pink)}
+  ${mono('github.com/Neonstudio28', 570, 394, 12, C.dim)}
+
+  <rect x="26" y="452" width="848" height="42" rx="10" fill="#0a0d11" stroke="${C.line}"/>
+  ${mono('>', 47, 479, 15, C.orange)}
+  ${mono(prompt, 82, 479, 13, C.soft)}
+  <rect class="cursor" x="${cursorX}" y="467" width="8" height="15" fill="${pink}"/>
+  ${mono('ready · pixels loaded', 47, 510, 10.5, C.dim)}
+</g>
+</svg>`;
+  write('hero-cherry-terminal.svg', body);
+}
+
 /* ---------------------------------------------------------------- run */
 
 hero();
+cherryTerminalHero();
 palmTile(
   await raster('palm-cold-boot.png', 826, 224, 74),
   await raster('palm-icon.png', 180, 180, 82),
