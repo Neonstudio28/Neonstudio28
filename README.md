@@ -1,4 +1,4 @@
-<img src="assets/profile/hero.svg" width="100%" alt="A dark terminal introducing Neon Studio28. A sideways orange cat sleeps on the left, breathing gently while letters Z drift upward. The right side describes AI tools, game worlds and browser-native art.">
+<img src="assets/profile/cherry-bamboo-cat-animated.svg" width="100%" alt="Animated pixel-art cherry tree and cat in a bamboo garden, preserving the supplied artwork exactly with falling petals, lantern flicker, and fireflies.">
 
 <p align="center"><a href="https://github.com/Neonstudio28/PalmCODE">PalmCODE</a> &nbsp;·&nbsp; <a href="https://github.com/Neonstudio28/portfolio-site">portfolio-site</a> &nbsp;·&nbsp; <a href="https://github.com/Neonstudio28/ASCII-PFP-Maker">ASCII-PFP-Maker</a> &nbsp;·&nbsp; <a href="https://gemini-macos.vercel.app">macOS 26 web</a></p>
 

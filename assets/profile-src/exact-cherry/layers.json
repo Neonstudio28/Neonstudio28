@@ -1,0 +1,185 @@
+{
+  "width": 1435,
+  "height": 1096,
+  "layers": [
+    {
+      "name": "cherry-canopy",
+      "file": "cherry-canopy.webp",
+      "x": 165,
+      "y": 28,
+      "w": 1117,
+      "h": 448,
+      "kind": "canopy"
+    },
+    {
+      "name": "bamboo-left",
+      "file": "bamboo-left.webp",
+      "x": 115,
+      "y": 32,
+      "w": 290,
+      "h": 358,
+      "kind": "bamboo"
+    },
+    {
+      "name": "bamboo-top",
+      "file": "bamboo-top.webp",
+      "x": 405,
+      "y": 0,
+      "w": 500,
+      "h": 185,
+      "kind": "bamboo"
+    },
+    {
+      "name": "bamboo-right-top",
+      "file": "bamboo-right-top.webp",
+      "x": 905,
+      "y": 0,
+      "w": 424,
+      "h": 390,
+      "kind": "bamboo"
+    },
+    {
+      "name": "bamboo-right-mid",
+      "file": "bamboo-right-mid.webp",
+      "x": 930,
+      "y": 390,
+      "w": 389,
+      "h": 310,
+      "kind": "bamboo"
+    },
+    {
+      "name": "bamboo-center",
+      "file": "bamboo-center.webp",
+      "x": 600,
+      "y": 185,
+      "w": 330,
+      "h": 480,
+      "kind": "bamboo"
+    },
+    {
+      "name": "bamboo-left-mid",
+      "file": "bamboo-left-mid.webp",
+      "x": 92,
+      "y": 390,
+      "w": 313,
+      "h": 310,
+      "kind": "bamboo"
+    }
+  ],
+  "blossoms": [
+    {
+      "name": "falling-blossom-0",
+      "file": "falling-blossom-0.webp",
+      "x": 1029,
+      "y": 196,
+      "w": 15,
+      "h": 13,
+      "source": [
+        1030,
+        197,
+        13,
+        11
+      ]
+    },
+    {
+      "name": "falling-blossom-1",
+      "file": "falling-blossom-1.webp",
+      "x": 432,
+      "y": 127,
+      "w": 12,
+      "h": 15,
+      "source": [
+        433,
+        128,
+        10,
+        13
+      ]
+    },
+    {
+      "name": "falling-blossom-2",
+      "file": "falling-blossom-2.webp",
+      "x": 379,
+      "y": 260,
+      "w": 13,
+      "h": 14,
+      "source": [
+        380,
+        261,
+        11,
+        12
+      ]
+    },
+    {
+      "name": "falling-blossom-3",
+      "file": "falling-blossom-3.webp",
+      "x": 785,
+      "y": 70,
+      "w": 11,
+      "h": 15,
+      "source": [
+        786,
+        71,
+        9,
+        13
+      ]
+    },
+    {
+      "name": "falling-blossom-4",
+      "file": "falling-blossom-4.webp",
+      "x": 476,
+      "y": 332,
+      "w": 15,
+      "h": 15,
+      "source": [
+        477,
+        333,
+        13,
+        13
+      ]
+    },
+    {
+      "name": "falling-blossom-5",
+      "file": "falling-blossom-5.webp",
+      "x": 760,
+      "y": 371,
+      "w": 13,
+      "h": 12,
+      "source": [
+        761,
+        372,
+        11,
+        10
+      ]
+    },
+    {
+      "name": "falling-blossom-6",
+      "file": "falling-blossom-6.webp",
+      "x": 603,
+      "y": 205,
+      "w": 16,
+      "h": 19,
+      "source": [
+        604,
+        206,
+        14,
+        17
+      ]
+    },
+    {
+      "name": "falling-blossom-7",
+      "file": "falling-blossom-7.webp",
+      "x": 1217,
+      "y": 308,
+      "w": 23,
+      "h": 21,
+      "source": [
+        1218,
+        309,
+        21,
+        19
+      ]
+    }
+  ],
+  "rest_max_diff": 0,
+  "rest_diff_pixels": 0
+}

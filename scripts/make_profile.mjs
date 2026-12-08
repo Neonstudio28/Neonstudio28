@@ -186,6 +186,76 @@ function hero() {
   write('hero.svg', body);
 }
 
+/* ------------------------------------------------------- exact cherry scene */
+
+function exactCherryScene() {
+  const dir = path.join(SRC, 'exact-cherry');
+  const meta = JSON.parse(fs.readFileSync(path.join(dir, 'layers.json'), 'utf8'));
+  const data = (file) => fs.readFileSync(path.join(dir, file)).toString('base64');
+  const img = (file) => `data:image/webp;base64,${data(file)}`;
+  const layerClass = {
+    'cherry-canopy': 'canopyMove',
+    'bamboo-left': 'bambooA',
+    'bamboo-top': 'bambooB',
+    'bamboo-right-top': 'bambooC',
+    'bamboo-right-mid': 'bambooA',
+    'bamboo-center': 'bambooB',
+    'bamboo-left-mid': 'bambooC',
+  };
+  const ordered = [...meta.layers].sort((a, b) => (a.name === 'cherry-canopy') - (b.name === 'cherry-canopy'));
+  const layers = ordered.map((l) => `<g class="${layerClass[l.name] || 'bambooA'}"><image href="${img(l.file)}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}"/></g>`).join('\n');
+  const blossomDefs = meta.blossoms.map((b, i) => `<image id="fallingBlossom${i}" href="${img(b.file)}" width="${b.w}" height="${b.h}"/>`).join('\n');
+  const falling = Array.from({ length: 36 }, (_, i) => {
+    const b = meta.blossoms[i % meta.blossoms.length];
+    const useSource = i < meta.blossoms.length;
+    const sx = useSource ? b.source[0] : 180 + ((i * 167) % 990);
+    const sy = useSource ? b.source[1] : 55 + ((i * 83) % 335);
+    const dur = (8.5 + (i % 7) * 1.15).toFixed(2);
+    const delay = (-((i * 2.19) % 14)).toFixed(2);
+    const sway = (i % 2 ? 1 : -1) * (42 + (i % 5) * 17);
+    return `<g transform="translate(${sx} ${sy})"><g class="falling" style="--dur:${dur}s;--delay:${delay}s;--sway:${sway}px"><use href="#fallingBlossom${i % meta.blossoms.length}"/></g></g>`;
+  }).join('\n');
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="1435" height="1096" viewBox="0 0 1435 1096" role="img" aria-label="Animated pixel-art cherry tree and cat in a bamboo garden">
+<title>Cat beneath a cherry tree in a bamboo garden</title>
+<defs>
+  ${blossomDefs}
+  <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#ffd27b" stop-opacity=".72"/>
+    <stop offset=".22" stop-color="#ffb24f" stop-opacity=".34"/>
+    <stop offset=".58" stop-color="#ff912f" stop-opacity=".12"/>
+    <stop offset="1" stop-color="#ff912f" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<style>
+  .canopyMove{animation:canopySway 7.4s ease-in-out infinite}
+  @keyframes canopySway{0%,100%{transform:translate(0,0)}25%{transform:translate(8px,-2px)}50%{transform:translate(0,0)}75%{transform:translate(-8px,2px)}}
+  .bambooA{animation:bambooA 5.9s ease-in-out infinite}
+  .bambooB{animation:bambooB 6.7s ease-in-out infinite}
+  .bambooC{animation:bambooC 7.9s ease-in-out infinite}
+  @keyframes bambooA{0%,100%{transform:translate(0,0)}27%{transform:translate(5px,-2px)}58%{transform:translate(1px,1px)}79%{transform:translate(-5px,0)}}
+  @keyframes bambooB{0%,100%{transform:translate(0,0)}24%{transform:translate(-6px,2px)}55%{transform:translate(-1px,-1px)}81%{transform:translate(5px,0)}}
+  @keyframes bambooC{0%,100%{transform:translate(0,0)}22%{transform:translate(4px,2px)}51%{transform:translate(8px,-2px)}76%{transform:translate(-4px,2px)}}
+  .falling{opacity:0;animation:fall var(--dur) linear var(--delay) infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes fall{0%{opacity:0;transform:translate(0,0)}6%{opacity:.95}74%{opacity:.88}100%{opacity:0;transform:translate(var(--sway),850px)}}
+  .lantern{mix-blend-mode:screen;animation:lanternFlicker 3.8s ease-in-out infinite}
+  .lanternCore{mix-blend-mode:screen;animation:coreFlicker 3.8s ease-in-out infinite}
+  .lanternDim{mix-blend-mode:multiply;animation:dimFlicker 3.8s ease-in-out infinite}
+  @keyframes lanternFlicker{0%,100%{opacity:.12}11%{opacity:.42}19%{opacity:.2}37%{opacity:.56}46%{opacity:.27}63%{opacity:.48}74%{opacity:.1}86%{opacity:.39}}
+  @keyframes coreFlicker{0%,100%{opacity:.08}11%{opacity:.34}19%{opacity:.14}37%{opacity:.48}46%{opacity:.18}63%{opacity:.38}74%{opacity:.06}86%{opacity:.3}}
+  @keyframes dimFlicker{0%,100%{opacity:.24}11%{opacity:.03}19%{opacity:.18}37%{opacity:0}46%{opacity:.12}63%{opacity:.04}74%{opacity:.3}86%{opacity:.02}}
+  image{image-rendering:pixelated}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}.falling{opacity:.35}.lantern{opacity:.2}.lanternCore{opacity:.14}}
+</style>
+<image href="${img('base-clean.webp')}" x="0" y="0" width="1435" height="1096" preserveAspectRatio="none"/>
+${layers}
+<ellipse class="lantern" cx="383" cy="600" rx="235" ry="170" fill="url(#lanternGlow)"/>
+<ellipse class="lanternCore" cx="383" cy="600" rx="88" ry="61" fill="url(#lanternGlow)"/>
+<ellipse class="lanternDim" cx="389" cy="601" rx="68" ry="57" fill="#160903"/>
+${falling}
+</svg>`;
+  write('cherry-bamboo-cat-animated.svg', body);
+}
+
 /* ---------------------------------------------------------------- cards */
 
 function frameOpen(w, h, label) {
@@ -296,6 +366,7 @@ ${frameClose}`;
 /* ---------------------------------------------------------------- run */
 
 hero();
+exactCherryScene();
 palmTile(
   await raster('palm-cold-boot.png', 826, 224, 74),
   await raster('palm-icon.png', 180, 180, 82),
