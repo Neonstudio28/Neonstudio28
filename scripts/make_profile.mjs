@@ -298,7 +298,7 @@ ${frameClose}`;
 
 function cherryTerminalHero() {
   const W = 900, H = 520;
-  const artData = fs.readFileSync(path.join(SRC, 'cherry-garden-exact.webp')).toString('base64');
+  const artData = fs.readFileSync(path.join(SRC, 'cherry-garden-filled.webp')).toString('base64');
   const art = `data:image/webp;base64,${artData}`;
   const prompt = 'try "render a cat under cherry blossoms"';
   const cursorX = 82 + fontWidth(MONO, prompt, 13) + 10;
