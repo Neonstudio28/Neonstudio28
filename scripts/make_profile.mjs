@@ -46,15 +46,6 @@ async function raster(file, w, h, quality = 72) {
   return `data:image/webp;base64,${data.toString('base64')}`;
 }
 
-async function rasterCat(file, w, h) {
-  const input = path.join(SRC, file);
-  const data = await sharp(input)
-    .resize(w, h, { fit: 'fill', kernel: 'nearest' })
-    .webp({ lossless: true, effort: 6 })
-    .toBuffer();
-  return `data:image/webp;base64,${data.toString('base64')}`;
-}
-
 function write(name, body) {
   fs.writeFileSync(path.join(OUT, name), body);
   console.log(`${name} ${(body.length / 1024).toFixed(1)}kb`);
@@ -78,57 +69,24 @@ const C = {
 
 /* ---------------------------------------------------------------- hero */
 
-function hero(catImg) {
+function hero() {
   const W = 846, H = 380;
   const bootLine = (n, s, x, y, fill = C.soft) => `<g class="boot b${n}">${mono(s, x, y, 12, fill)}</g>`;
   const star = (x, y, r, cls = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${C.blue}" opacity=".42" class="tw ${cls}"/>`;
-  const flower = (x, y, scale = 1, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${scale})" shape-rendering="crispEdges">
-    <rect x="-1" y="-6" width="2" height="4" fill="#f7aebf"/>
-    <rect x="3" y="-3" width="4" height="2" fill="#ef8faa"/>
-    <rect x="-7" y="-3" width="4" height="2" fill="#f4a0b6"/>
-    <rect x="2" y="2" width="3" height="3" fill="#e982a1"/>
-    <rect x="-5" y="2" width="3" height="3" fill="#f0a0b2"/>
-    <rect x="-1" y="-1" width="2" height="2" fill="#ffe0e7"/>
-  </g>`;
-  const blossomSpots = [
-    [92, 178, 1.2, -8], [108, 174, .9, 12], [126, 181, 1.1, 4], [151, 177, 1.25, -10],
-    [171, 171, .95, 8], [195, 174, 1.15, -4], [221, 169, 1, 12], [251, 169, 1.2, -8],
-    [281, 172, .95, 5], [309, 170, 1.1, -12], [333, 174, .9, 9],
-    [103, 213, 1.05, 5], [132, 216, .9, -11], [164, 213, 1.2, 6], [196, 216, .95, -6],
-    [225, 210, 1.15, 8], [255, 214, .9, -5], [286, 211, 1.05, 12],
-  ];
-  const blossoms = blossomSpots.map(([x, y, sc, rot]) => flower(x, y, sc, rot)).join('');
-  const petalShape = (i) => {
-    const fill = i % 4 === 0 ? '#ffd2dc' : i % 4 === 1 ? '#f5a3b8' : i % 4 === 2 ? '#ee8fac' : '#f8bfd0';
-    return `<path d="M0-3C3-2 4 1 1 4C-2 3-3 0 0-3Z" fill="${fill}"/>`;
-  };
-  const petal = (i, front = false) => {
-    const x = 72 + ((i * 43 + (front ? 19 : 0)) % 264);
-    const y = 154 + ((i * 29) % 86);
-    const dur = (7.2 + (i % 6) * 1.15).toFixed(2);
-    const delay = (-((i * 1.37) % 8)).toFixed(2);
-    const sway = ((i % 2 ? 18 : -16) + (i % 5) * 4).toFixed(0);
-    return `<g transform="translate(${x} ${y})"><g class="petal" style="--dur:${dur}s;--delay:${delay}s;--sway:${sway}px">${petalShape(i)}</g></g>`;
-  };
-  const petalsBack = Array.from({ length: 18 }, (_, i) => petal(i)).join('');
-  const petalsFront = Array.from({ length: 12 }, (_, i) => petal(i + 18, true)).join('');
-  const groundPetals = [[112, 326, -20], [143, 335, 16], [190, 327, 42], [229, 337, -35], [306, 331, 24], [326, 341, -12]]
-    .map(([x, y, r], i) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(.82)">${petalShape(i + 9)}</g>`).join('');
 
-  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Neon Studio28 profile terminal with a small animated pixel cat beneath a huge cherry tree">
-<title>Neon Studio28 — tools, worlds, and a cherry-tree cat</title>
+  const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Neon Studio28 profile terminal with a sideways sleeping cat">
+<title>Neon Studio28 — tools, worlds, and a sideways sleeping cat</title>
 <defs>
   <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1">
-    <stop offset="0" stop-color="#111a27"/><stop offset=".58" stop-color="#0b1118"/><stop offset="1" stop-color="#080b10"/>
+    <stop offset="0" stop-color="#101824"/><stop offset=".58" stop-color="#0b1118"/><stop offset="1" stop-color="#080b10"/>
   </linearGradient>
-  <linearGradient id="trunk" x1="0" x2="1">
-    <stop offset="0" stop-color="#160e0c"/><stop offset=".42" stop-color="#3a2119"/><stop offset=".74" stop-color="#5a3425"/><stop offset="1" stop-color="#241511"/>
+  <linearGradient id="catfur" x1="0" x2="1" y1="0" y2="1">
+    <stop offset="0" stop-color="#f0aa61"/><stop offset=".55" stop-color="#d88945"/><stop offset="1" stop-color="#a9572d"/>
   </linearGradient>
   <linearGradient id="accent" x1="0" x2="1">
     <stop offset="0" stop-color="${C.orange}"/><stop offset="1" stop-color="${C.blue}"/>
   </linearGradient>
   <clipPath id="term"><rect x="8" y="8" width="830" height="364" rx="18"/></clipPath>
-  <clipPath id="scene"><rect x="25" y="141" width="318" height="208" rx="12"/></clipPath>
 </defs>
 <style>
   .boot{opacity:0;animation:appear .5s ease-out forwards}
@@ -136,35 +94,31 @@ function hero(catImg) {
   @keyframes appear{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
   .panelin{opacity:0;animation:panelin .7s cubic-bezier(.2,.8,.2,1) 1.2s forwards}
   @keyframes panelin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .catlive{animation:catbob 4.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 96%}
-  @keyframes catbob{0%,100%{transform:scale(1) translateY(0)}50%{transform:scale(1.012,.99) translateY(.7px)}}
-  .catblink{opacity:0;animation:eyeblink 5.8s infinite}
-  @keyframes eyeblink{0%,88%,100%{opacity:0}90%,93%{opacity:1}}
-  .petal{opacity:0;animation:fall var(--dur) linear var(--delay) infinite;transform-box:fill-box;transform-origin:center}
-  @keyframes fall{0%{opacity:0;transform:translate(0,-48px) rotate(0deg)}9%{opacity:.92}78%{opacity:.82}100%{opacity:0;transform:translate(var(--sway),246px) rotate(342deg)}}
-  .branchsway{animation:branchsway 7.5s ease-in-out infinite;transform-box:fill-box;transform-origin:7% 38%}
-  @keyframes branchsway{0%,100%{transform:rotate(0deg)}50%{transform:rotate(.45deg) translateY(.6px)}}
+  .catbreathe{animation:breathe 4.8s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 82%}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012,.982) translateY(1px)}}
+  .tailflick{animation:tail 6.4s ease-in-out infinite;transform-box:fill-box;transform-origin:82% 64%}
+  @keyframes tail{0%,72%,100%{transform:rotate(0deg)}78%{transform:rotate(-4deg)}84%{transform:rotate(3deg)}90%{transform:rotate(0deg)}}
+  .z{opacity:0;animation:zfloat 4.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  .z2{animation-delay:1.35s}.z3{animation-delay:2.7s}
+  @keyframes zfloat{0%{opacity:0;transform:translate(0,12px) scale(.72)}18%{opacity:.9}70%{opacity:.55}100%{opacity:0;transform:translate(18px,-28px) scale(1.16)}}
   .cursor{animation:blink 1.1s steps(1) infinite}
   @keyframes blink{0%,52%{opacity:1}53%,100%{opacity:0}}
   .tw{animation:twinkle 3.7s ease-in-out infinite}.t2{animation-delay:1.1s}.t3{animation-delay:2.2s}
   @keyframes twinkle{0%,100%{opacity:.18}50%{opacity:.72}}
   .scan{animation:scan 7s linear infinite}
   @keyframes scan{0%{transform:translateY(-35px);opacity:0}12%{opacity:.12}55%{opacity:.08}100%{transform:translateY(285px);opacity:0}}
-  .mist{animation:mist 9s ease-in-out infinite}
-  @keyframes mist{0%,100%{transform:translateX(-8px);opacity:.18}50%{transform:translateX(10px);opacity:.31}}
-  image{image-rendering:pixelated}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important}.boot,.panelin{opacity:1}.petal{opacity:.65}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}.boot,.panelin{opacity:1}}
 </style>
 <rect width="${W}" height="${H}" fill="${C.bg}"/>
 <g clip-path="url(#term)">
   <rect x="8" y="8" width="830" height="364" rx="18" fill="#090c10"/>
   <rect x="8" y="8" width="830" height="34" fill="#12161c"/>
   <circle cx="30" cy="25" r="5.5" fill="#ff665f"/><circle cx="49" cy="25" r="5.5" fill="#f7bd4f"/><circle cx="68" cy="25" r="5.5" fill="#43c465"/>
-  ${mono('~/Neonstudio28 — blossom-aware build system', W / 2, 29, 12, C.dim, { anchor: 'middle' })}
+  ${mono('~/Neonstudio28 — nap-aware build system', W / 2, 29, 12, C.dim, { anchor: 'middle' })}
 
-  ${bootLine(1, '$ boot neon-profile --with-cherry-cat', 30, 68, C.mint)}
-  ${bootLine(2, 'loading tools, worlds and a much smaller cat', 30, 86)}
-  ${bootLine(3, 'tree: huge · trunk: visible · blossomfall: continuous', 30, 104, C.orange)}
+  ${bootLine(1, '$ boot neon-profile --with-cat', 30, 68, C.mint)}
+  ${bootLine(2, 'loading tools, worlds and questionable sleep schedule', 30, 86)}
+  ${bootLine(3, 'cat: detected · posture: sideways · status: asleep', 30, 104, C.orange)}
   <g class="boot b4">${mono('ready', 30, 122, 12, C.ink)}</g>
   <rect class="cursor" x="74" y="113" width="8" height="14" fill="${C.orange}"/>
 
@@ -174,44 +128,42 @@ function hero(catImg) {
     <rect class="scan" x="25" y="140" width="796" height="1" fill="${C.blue}" opacity=".1"/>
     <path d="M344 164V326" stroke="${C.lineSoft}" stroke-width="1.3"/>
 
-    <g clip-path="url(#scene)">
-      <rect x="24" y="140" width="320" height="210" fill="url(#sky)"/>
-      ${star(54, 166, 1.2)}${star(303, 158, 1.1, 't2')}${star(318, 206, .9, 't3')}${star(48, 312, 1, 't2')}${star(280, 322, .8)}
-      <path class="mist" d="M28 278C78 269 127 279 176 272C232 264 284 273 344 265V291C282 298 231 288 178 296C123 304 75 292 28 300Z" fill="#8cc8ff" opacity=".16"/>
-      <path d="M24 315C76 307 118 314 169 309C228 303 286 309 344 302V350H24Z" fill="#07100d"/>
-      <path d="M24 321C78 316 126 321 176 316C237 310 289 316 344 309" fill="none" stroke="#18261d" stroke-width="3" opacity=".8"/>
+    ${star(54, 166, 1.2)}${star(303, 158, 1.1, 't2')}${star(318, 206, .9, 't3')}${star(48, 312, 1, 't2')}${star(280, 322, .8)}
+    <g opacity=".38">${mono('cat.sleep({ sideways: true })', 45, 163, 11, C.dim)}</g>
 
-      <!-- realistic-scale cherry tree: only the massive trunk crop and a few blossom-bearing branches enter the frame -->
-      <path d="M24 140H99C88 169 91 207 82 245C73 283 79 319 61 350H24Z" fill="url(#trunk)"/>
-      <path d="M24 313C47 309 65 319 91 350H24Z" fill="#1a100d" opacity=".92"/>
-      <path d="M58 143C52 190 57 235 48 282C45 306 45 329 36 349M78 143C69 178 76 216 66 251C59 278 65 313 52 347" fill="none" stroke="#0d0807" stroke-width="4" stroke-linecap="round" opacity=".62"/>
-      <path d="M88 148C80 181 84 215 75 247M43 159C49 199 41 242 45 286" fill="none" stroke="#7a4933" stroke-width="2" stroke-linecap="round" opacity=".52"/>
-      <path d="M61 238C70 232 78 235 80 244C73 250 65 249 61 238Z" fill="#120a08" opacity=".7"/>
-      <path d="M64 240C69 237 74 238 76 243" fill="none" stroke="#70422f" stroke-width="1.3" opacity=".7"/>
+    <!-- sideways sleeping cat: curled tail left, long body middle, resting head right -->
+    <g transform="translate(28 0) scale(.88 1)">
+      <ellipse cx="190" cy="304" rx="122" ry="25" fill="#030507" opacity=".56"/>
+      <rect x="69" y="267" width="242" height="54" rx="27" fill="#131a22" stroke="#2a3440"/>
+      <path d="M83 292h214" stroke="#202a35" stroke-width="1" opacity=".8"/>
 
-      <g class="branchsway">
-        <path d="M57 184C96 176 132 187 176 177C224 166 273 163 344 171" fill="none" stroke="#2a1813" stroke-width="18" stroke-linecap="round"/>
-        <path d="M58 183C98 177 133 185 176 176C224 167 273 164 344 171" fill="none" stroke="#5a3425" stroke-width="8" stroke-linecap="round" opacity=".72"/>
-        <path d="M70 213C116 207 154 221 204 212C247 204 292 207 344 199" fill="none" stroke="#2a1813" stroke-width="13" stroke-linecap="round"/>
-        <path d="M72 212C117 208 154 219 204 211C247 205 292 207 344 199" fill="none" stroke="#593323" stroke-width="5" stroke-linecap="round" opacity=".7"/>
-        <path d="M143 181C151 169 160 162 176 157M236 168C244 158 255 153 269 151M186 213C196 203 207 198 222 195" fill="none" stroke="#321c15" stroke-width="6" stroke-linecap="round"/>
-        <g opacity=".97">${blossoms}</g>
+      <g class="tailflick">
+        <path d="M119 261C82 253 65 224 82 199C96 178 130 181 137 205C143 225 126 241 108 233" fill="none" stroke="#a85e32" stroke-width="21" stroke-linecap="round"/>
+        <path d="M119 260C91 253 78 229 91 209C102 193 124 197 127 213" fill="none" stroke="#e09551" stroke-width="9" stroke-linecap="round" opacity=".72"/>
       </g>
 
-      ${petalsBack}
-      ${groundPetals}
-      <ellipse cx="281" cy="324" rx="39" ry="7" fill="#020504" opacity=".62"/>
-      <g transform="translate(246 232)">
-        <g class="catlive">
-          <image href="${catImg}" x="0" y="0" width="70" height="90"/>
-          <g class="catblink" shape-rendering="crispEdges">
-            <rect x="275" y="255" width="9" height="6" fill="#17191d" transform="translate(-246 -232)"/>
-            <rect x="292" y="255" width="9" height="6" fill="#17191d" transform="translate(-246 -232)"/>
-          </g>
-        </g>
+      <g class="catbreathe">
+        <path d="M111 252C111 214 146 190 203 193C251 196 287 220 288 254C289 286 254 302 195 301C143 300 111 283 111 252Z" fill="url(#catfur)"/>
+        <path d="M124 247C151 260 227 264 279 247C276 282 242 296 194 295C151 294 123 278 124 247Z" fill="#bd6e38" opacity=".28"/>
+        <path d="M146 204C139 218 137 230 140 244M176 196C168 213 166 230 170 247M211 198C203 214 201 232 205 249" fill="none" stroke="#8f4d2b" stroke-width="5" stroke-linecap="round" opacity=".34"/>
+        <path d="M126 276C139 285 161 290 184 291" fill="none" stroke="#f2b56f" stroke-width="4" stroke-linecap="round" opacity=".45"/>
+
+        <path d="M250 217C252 192 273 177 298 183C322 189 335 209 331 234C327 259 305 273 279 267C257 262 247 242 250 217Z" fill="url(#catfur)"/>
+        <path d="M265 190L270 162L289 184Z" fill="#d88945"/>
+        <path d="M302 184L323 164L321 196Z" fill="#cf7d3e"/>
+        <path d="M269 176L272 165L282 177Z" fill="#f0aa61" opacity=".7"/>
+        <path d="M306 179L318 168L317 185Z" fill="#e29552" opacity=".65"/>
+        <path d="M267 225C273 230 281 230 287 225M303 226C309 231 317 231 323 226" fill="none" stroke="#4c2b20" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M292 238l5 4l-5 4l-5-4Z" fill="#5a2f25"/>
+        <path d="M287 250C292 254 298 254 303 250" fill="none" stroke="#5a2f25" stroke-width="2" stroke-linecap="round"/>
+        <path d="M252 240C237 238 225 239 214 243M253 248C239 249 228 252 218 257M326 242C339 240 350 241 360 245M325 250C338 251 348 254 357 259" fill="none" stroke="#e9b27a" stroke-width="1.5" stroke-linecap="round" opacity=".48"/>
+        <rect x="254" y="267" width="36" height="15" rx="7.5" fill="#e49a56"/>
+        <rect x="289" y="267" width="34" height="15" rx="7.5" fill="#d88848"/>
       </g>
-      ${petalsFront}
-      <g opacity=".38">${mono('cat.sit({ under: "cherry-tree" })', 45, 163, 11, C.dim)}</g>
+
+      <g class="z z1">${bold('z', 293, 156, 19, C.blue)}</g>
+      <g class="z z2">${bold('Z', 315, 147, 24, C.mint)}</g>
+      <g class="z z3">${bold('Z', 337, 139, 29, C.orange)}</g>
     </g>
 
     <g transform="translate(376 0)">
@@ -343,7 +295,7 @@ ${frameClose}`;
 
 /* ---------------------------------------------------------------- run */
 
-hero(await rasterCat('cherry-cat.png', 70, 90));
+hero();
 palmTile(
   await raster('palm-cold-boot.png', 826, 224, 74),
   await raster('palm-icon.png', 180, 180, 82),
