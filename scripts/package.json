@@ -1,0 +1,14 @@
+{
+  "name": "neonstudio28-profile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node make_profile.mjs"
+  },
+  "dependencies": {
+    "@fontsource/geist-mono": "^5.2.5",
+    "@fontsource/geist-sans": "^5.2.5",
+    "opentype.js": "^1.3.4",
+    "sharp": "^0.34.0"
+  }
+}
