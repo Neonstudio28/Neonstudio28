@@ -2,15 +2,19 @@
 """Rebuilds the supplied cherry-garden artwork as pure animated SVG geometry.
 
 The high-resolution reference is sampled back to its logical pixel grid and every
-run of pixels becomes vector path data. No raster image is embedded in the output.
+run of pixels becomes vector path data. Moving foliage is split into small,
+independently animated element clusters; no raster image is embedded in the output.
 """
 import json
+import math
 from pathlib import Path
+
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'assets' / 'profile-src' / 'exact-cherry'
+REFERENCE = ROOT / 'assets' / 'profile-src' / 'cherry-bamboo-cat.webp'
 OUT = ROOT / 'assets' / 'profile' / 'cherry-bamboo-cat-animated.svg'
 SCALE = 4
 COLOR_STEP = 4
@@ -20,6 +24,10 @@ LOW_H = 274
 
 def hexcolor(rgb):
     return '#%02x%02x%02x' % rgb
+
+
+def quantize_channel(value):
+    return min(255, round(value / COLOR_STEP) * COLOR_STEP)
 
 
 def vectorize(im, ox=0, oy=0, classifier=None):
@@ -35,12 +43,14 @@ def vectorize(im, ox=0, oy=0, classifier=None):
                 x += 1
                 continue
             layer = classifier(x, y) if classifier else 'all'
-            color = tuple(min(255, round(c / COLOR_STEP) * COLOR_STEP) for c in (r, g, b))
+            color = tuple(quantize_channel(c) for c in (r, g, b))
             x0 = x
             x += 1
             while x < w:
                 nr, ng, nb, na = px[x, y]
-                if na < 128 or tuple(min(255, round(c / COLOR_STEP) * COLOR_STEP) for c in (nr, ng, nb)) != color:
+                if na < 128:
+                    break
+                if tuple(quantize_channel(c) for c in (nr, ng, nb)) != color:
                     break
                 if classifier and classifier(x, y) != layer:
                     break
@@ -64,6 +74,132 @@ def resized_sprite(path, x, y, w, h):
     sh = max(1, round(h / SCALE))
     im = Image.open(path).convert('RGBA').resize((sw, sh), Image.Resampling.NEAREST)
     return im, round(x / SCALE), round(y / SCALE)
+
+
+def rgb_to_hsv(arr):
+    rgb = arr[:, :, :3].astype(np.float32) / 255.0
+    r, g, b = rgb[:, :, 0], rgb[:, :, 1], rgb[:, :, 2]
+    mx = np.max(rgb, axis=2)
+    mn = np.min(rgb, axis=2)
+    diff = mx - mn
+    hue = np.zeros_like(mx)
+    nonzero = diff > 1e-6
+    idx = nonzero & (mx == r)
+    hue[idx] = (60 * ((g[idx] - b[idx]) / diff[idx]) + 360) % 360
+    idx = nonzero & (mx == g)
+    hue[idx] = 60 * ((b[idx] - r[idx]) / diff[idx]) + 120
+    idx = nonzero & (mx == b)
+    hue[idx] = 60 * ((r[idx] - g[idx]) / diff[idx]) + 240
+    saturation = np.where(mx > 0, diff / np.maximum(mx, 1e-6), 0)
+    return hue, saturation, mx
+
+
+def component_labels(alpha):
+    h, w = alpha.shape
+    labels = np.full((h, w), -1, dtype=np.int32)
+    component = 0
+    for y in range(h):
+        for x in range(w):
+            if not alpha[y, x] or labels[y, x] >= 0:
+                continue
+            queue = [(y, x)]
+            labels[y, x] = component
+            for cy, cx in queue:
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        ny, nx = cy + dy, cx + dx
+                        if (
+                            0 <= ny < h
+                            and 0 <= nx < w
+                            and alpha[ny, nx]
+                            and labels[ny, nx] < 0
+                        ):
+                            labels[ny, nx] = component
+                            queue.append((ny, nx))
+            component += 1
+    return labels
+
+
+def prepare_layer(layer):
+    sprite, ox, oy = resized_sprite(SRC / layer['file'], layer['x'], layer['y'], layer['w'], layer['h'])
+    arr = np.array(sprite).copy()
+    alpha = arr[:, :, 3] > 128
+    hue, saturation, value = rgb_to_hsv(arr)
+
+    if layer['name'] == 'cherry-canopy':
+        # Remove green/cyan bamboo pixels caught by the original color extraction.
+        alpha &= ~((hue >= 45) & (hue <= 140) & (saturation > .12))
+        cell_w, cell_h = 5, 5
+    else:
+        # Keep olive/yellow bamboo while dropping the blue-green forest backdrop.
+        alpha &= (hue >= 50) & (hue <= 124) & (saturation > .2) & (value > .12)
+        cell_w, cell_h = 3, 6
+
+    labels = component_labels(alpha)
+    h, w = alpha.shape
+    stats = {}
+    for y in range(h):
+        for x in range(w):
+            if not alpha[y, x]:
+                continue
+            key = (int(labels[y, x]), x // cell_w, y // cell_h)
+            item = stats.setdefault(key, [0, 0, 0])
+            item[0] += 1
+            item[1] += x
+            item[2] += y
+
+    eligible = {key: index for index, (key, item) in enumerate(stats.items()) if item[0] >= 4}
+    element_at = np.full((h, w), -1, dtype=np.int32)
+    elements = []
+    for key, index in eligible.items():
+        count, sum_x, sum_y = stats[key]
+        elements.append({
+            'index': index,
+            'count': count,
+            'cx': sum_x / count,
+            'cy': sum_y / count,
+        })
+
+    for y in range(h):
+        for x in range(w):
+            if not alpha[y, x]:
+                arr[y, x, 3] = 0
+                continue
+            key = (int(labels[y, x]), x // cell_w, y // cell_h)
+            index = eligible.get(key, -1)
+            element_at[y, x] = index
+            if index < 0:
+                arr[y, x, 3] = 0
+
+    return {
+        'name': layer['name'],
+        'image': Image.fromarray(arr),
+        'ox': ox,
+        'oy': oy,
+        'element_at': element_at,
+        'elements': elements,
+    }
+
+
+def composite_static_base(prepared):
+    original = Image.open(REFERENCE).convert('RGBA').resize((LOW_W, LOW_H), Image.Resampling.NEAREST)
+    clean = Image.open(SRC / 'base-clean.webp').convert('RGBA').resize((LOW_W, LOW_H), Image.Resampling.NEAREST)
+    hybrid = np.array(original).copy()
+    clean_arr = np.array(clean)
+    moving_mask = np.zeros((LOW_H, LOW_W), dtype=bool)
+
+    for layer in prepared:
+        arr = np.array(layer['image'])
+        alpha = arr[:, :, 3] > 128
+        h, w = alpha.shape
+        x0, y0 = layer['ox'], layer['oy']
+        x1, y1 = min(LOW_W, x0 + w), min(LOW_H, y0 + h)
+        if x1 <= x0 or y1 <= y0:
+            continue
+        moving_mask[y0:y1, x0:x1] |= alpha[:y1 - y0, :x1 - x0]
+
+    hybrid[moving_mask] = clean_arr[moving_mask]
+    return Image.fromarray(hybrid)
 
 
 def lantern_brightness_images(base):
@@ -92,29 +228,58 @@ def lantern_brightness_images(base):
     )
 
 
+def motion_style(name, index, gx, gy):
+    wave = math.sin(gx * .117 + gy * .073 + index * .619)
+    wave2 = math.sin(gx * .041 - gy * .091 + index * .277)
+    if name == 'cherry-canopy':
+        trunk_x, trunk_y = 100, 112
+        distance = min(1.0, math.hypot(gx - trunk_x, gy - trunk_y) / 150)
+        amp = .35 + distance * 1.1 + wave2 * .12
+        dur = 6.4 + (wave + 1) * 1.2
+    else:
+        top_factor = max(0.0, 1.0 - gy / 170)
+        amp = .45 + top_factor * .75 + (wave2 + 1) * .18
+        dur = 5.0 + (wave + 1) * 1.15
+    amp = max(.25, min(1.65, amp))
+    ax = amp * (.75 + (wave + 1) * .18)
+    ay = (wave2 * .32 - .08) * amp
+    delay = -((index * 1.73 + gx * .031 + gy * .047) % dur)
+    return (
+        f'--ax:{ax:.2f}px;--ay:{ay:.2f}px;'
+        f'--bx:{-ax * .92:.2f}px;--by:{-ay * .72:.2f}px;'
+        f'--dur:{dur:.2f}s;--delay:{delay:.2f}s'
+    )
+
+
 def main():
     meta = json.loads((SRC / 'layers.json').read_text())
-    base = Image.open(SRC / 'base-clean.webp').convert('RGBA').resize((LOW_W, LOW_H), Image.Resampling.NEAREST)
+    ordered = sorted(meta['layers'], key=lambda l: l['name'] == 'cherry-canopy')
+    prepared = [prepare_layer(layer) for layer in ordered]
+
+    base = composite_static_base(prepared)
     static_paths = render_paths(vectorize(base), 'all')
     core_dim_image, cast_dim_image = lantern_brightness_images(base)
     cast_dim_paths = render_paths(vectorize(cast_dim_image), 'all')
     core_dim_paths = render_paths(vectorize(core_dim_image), 'all')
 
-    layer_class = {
-        'cherry-canopy': 'canopyMove',
-        'bamboo-left': 'bambooA',
-        'bamboo-top': 'bambooB',
-        'bamboo-right-top': 'bambooC',
-        'bamboo-right-mid': 'bambooA',
-        'bamboo-center': 'bambooB',
-        'bamboo-left-mid': 'bambooC',
-    }
     moving = []
-    ordered = sorted(meta['layers'], key=lambda l: l['name'] == 'cherry-canopy')
-    for layer in ordered:
-        sprite, ox, oy = resized_sprite(SRC / layer['file'], layer['x'], layer['y'], layer['w'], layer['h'])
-        paths = render_paths(vectorize(sprite, ox, oy), 'all')
-        moving.append(f'<g class="{layer_class.get(layer["name"], "bambooA")}">{paths}</g>')
+    for layer in prepared:
+        element_at = layer['element_at']
+        layers = vectorize(
+            layer['image'],
+            layer['ox'],
+            layer['oy'],
+            classifier=lambda x, y, at=element_at: int(at[y, x]),
+        )
+        for element in layer['elements']:
+            index = element['index']
+            paths = render_paths(layers, index)
+            if not paths:
+                continue
+            gx = layer['ox'] + element['cx']
+            gy = layer['oy'] + element['cy']
+            style = motion_style(layer['name'], index, gx, gy)
+            moving.append(f'<g class="element" style="{style}">{paths}</g>')
 
     blossom_defs = []
     for i, blossom in enumerate(meta['blossoms']):
@@ -148,14 +313,8 @@ def main():
 </defs>
 <style>
   path{{shape-rendering:crispEdges}}
-  .canopyMove{{animation:canopySway 7.4s ease-in-out infinite}}
-  @keyframes canopySway{{0%,100%{{transform:translate(0,0)}}25%{{transform:translate(2px,-.5px)}}50%{{transform:translate(0,0)}}75%{{transform:translate(-2px,.5px)}}}}
-  .bambooA{{animation:bambooA 5.9s ease-in-out infinite}}
-  .bambooB{{animation:bambooB 6.7s ease-in-out infinite}}
-  .bambooC{{animation:bambooC 7.9s ease-in-out infinite}}
-  @keyframes bambooA{{0%,100%{{transform:translate(0,0)}}27%{{transform:translate(1px,-.5px)}}58%{{transform:translate(.25px,.25px)}}79%{{transform:translate(-1px,0)}}}}
-  @keyframes bambooB{{0%,100%{{transform:translate(0,0)}}24%{{transform:translate(-1.5px,.5px)}}55%{{transform:translate(-.25px,-.25px)}}81%{{transform:translate(1px,0)}}}}
-  @keyframes bambooC{{0%,100%{{transform:translate(0,0)}}22%{{transform:translate(1px,.5px)}}51%{{transform:translate(2px,-.5px)}}76%{{transform:translate(-1px,.5px)}}}}
+  .element{{animation:elementSway var(--dur) ease-in-out var(--delay) infinite}}
+  @keyframes elementSway{{0%,100%{{transform:translate(0,0)}}31%{{transform:translate(var(--ax),var(--ay))}}68%{{transform:translate(var(--bx),var(--by))}}}}
   .falling{{opacity:0;animation:fall var(--dur) linear var(--delay) infinite;transform-box:fill-box;transform-origin:center}}
   @keyframes fall{{0%{{opacity:0;transform:translate(0,0)}}6%{{opacity:.95}}74%{{opacity:.88}}100%{{opacity:0;transform:translate(var(--sway),212px)}}}}
   .lanternCastDim{{opacity:0;animation:castFlicker 3.8s ease-in-out infinite}}
@@ -171,7 +330,7 @@ def main():
 {chr(10).join(falling)}
 </svg>'''
     OUT.write_text(svg)
-    print(f'{OUT.relative_to(ROOT)} {OUT.stat().st_size / 1024:.1f}kb')
+    print(f'{OUT.relative_to(ROOT)} {OUT.stat().st_size / 1024:.1f}kb, {len(moving)} independent elements')
 
 
 if __name__ == '__main__':
