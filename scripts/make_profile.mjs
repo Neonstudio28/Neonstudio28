@@ -119,7 +119,7 @@ function hero() {
   ${bootLine(1, '$ boot neon-profile --with-cat', 30, 68, C.mint)}
   ${bootLine(2, 'loading tools, worlds and questionable sleep schedule', 30, 86)}
   ${bootLine(3, 'cat: detected · posture: sideways · status: asleep', 30, 104, C.orange)}
-  <g class="boot b4">${mono('ready', 30, 122, C.ink)}</g>
+  <g class="boot b4">${mono('ready', 30, 122, 12, C.ink)}</g>
   <rect class="cursor" x="74" y="113" width="8" height="14" fill="${C.orange}"/>
 
   <g class="panelin">
