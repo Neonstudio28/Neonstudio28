@@ -219,12 +219,19 @@ function exactCherryScene() {
 <title>Cat beneath a cherry tree in a bamboo garden</title>
 <defs>
   ${blossomDefs}
-  <radialGradient id="lanternGlow" cx="50%" cy="50%" r="50%">
-    <stop offset="0" stop-color="#ffd27b" stop-opacity=".72"/>
-    <stop offset=".22" stop-color="#ffb24f" stop-opacity=".34"/>
-    <stop offset=".58" stop-color="#ff912f" stop-opacity=".12"/>
-    <stop offset="1" stop-color="#ff912f" stop-opacity="0"/>
+  <image id="lanternSource" href="${img('lantern-region.webp')}" x="230" y="470" width="330" height="330"/>
+  <radialGradient id="softMask" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="white" stop-opacity="1"/>
+    <stop offset=".48" stop-color="white" stop-opacity=".86"/>
+    <stop offset=".78" stop-color="white" stop-opacity=".24"/>
+    <stop offset="1" stop-color="white" stop-opacity="0"/>
   </radialGradient>
+  <mask id="lanternCastMask" maskUnits="userSpaceOnUse" x="230" y="470" width="330" height="330">
+    <ellipse cx="389" cy="601" rx="164" ry="132" fill="url(#softMask)"/>
+  </mask>
+  <mask id="lanternCoreMask" maskUnits="userSpaceOnUse" x="230" y="470" width="330" height="330">
+    <ellipse cx="389" cy="601" rx="76" ry="62" fill="url(#softMask)"/>
+  </mask>
 </defs>
 <style>
   .canopyMove{animation:canopySway 7.4s ease-in-out infinite}
@@ -237,20 +244,17 @@ function exactCherryScene() {
   @keyframes bambooC{0%,100%{transform:translate(0,0)}22%{transform:translate(4px,2px)}51%{transform:translate(8px,-2px)}76%{transform:translate(-4px,2px)}}
   .falling{opacity:0;animation:fall var(--dur) linear var(--delay) infinite;transform-box:fill-box;transform-origin:center}
   @keyframes fall{0%{opacity:0;transform:translate(0,0)}6%{opacity:.95}74%{opacity:.88}100%{opacity:0;transform:translate(var(--sway),850px)}}
-  .lantern{mix-blend-mode:screen;animation:lanternFlicker 3.8s ease-in-out infinite}
-  .lanternCore{mix-blend-mode:screen;animation:coreFlicker 3.8s ease-in-out infinite}
-  .lanternDim{mix-blend-mode:multiply;animation:dimFlicker 3.8s ease-in-out infinite}
-  @keyframes lanternFlicker{0%,100%{opacity:.12}11%{opacity:.42}19%{opacity:.2}37%{opacity:.56}46%{opacity:.27}63%{opacity:.48}74%{opacity:.1}86%{opacity:.39}}
-  @keyframes coreFlicker{0%,100%{opacity:.08}11%{opacity:.34}19%{opacity:.14}37%{opacity:.48}46%{opacity:.18}63%{opacity:.38}74%{opacity:.06}86%{opacity:.3}}
-  @keyframes dimFlicker{0%,100%{opacity:.24}11%{opacity:.03}19%{opacity:.18}37%{opacity:0}46%{opacity:.12}63%{opacity:.04}74%{opacity:.3}86%{opacity:.02}}
+  .lanternCastDirect{animation:castFlicker 3.8s ease-in-out infinite}
+  .lanternCoreDirect{animation:coreFlicker 3.8s ease-in-out infinite}
+  @keyframes castFlicker{0%,100%{filter:brightness(.84)}11%{filter:brightness(1.03)}19%{filter:brightness(.92)}37%{filter:brightness(1)}46%{filter:brightness(.9)}63%{filter:brightness(.98)}74%{filter:brightness(.7)}86%{filter:brightness(1.01)}}
+  @keyframes coreFlicker{0%,100%{filter:brightness(.68)}11%{filter:brightness(1.04)}19%{filter:brightness(.82)}37%{filter:brightness(1)}46%{filter:brightness(.86)}63%{filter:brightness(.96)}74%{filter:brightness(.45)}86%{filter:brightness(1.02)}}
   image{image-rendering:pixelated}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important}.falling{opacity:.35}.lantern{opacity:.2}.lanternCore{opacity:.14}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}.falling{opacity:.35}}
 </style>
 <image href="${img('base-clean.webp')}" x="0" y="0" width="1435" height="1096" preserveAspectRatio="none"/>
 ${layers}
-<ellipse class="lantern" cx="383" cy="600" rx="235" ry="170" fill="url(#lanternGlow)"/>
-<ellipse class="lanternCore" cx="383" cy="600" rx="88" ry="61" fill="url(#lanternGlow)"/>
-<ellipse class="lanternDim" cx="389" cy="601" rx="68" ry="57" fill="#160903"/>
+<g mask="url(#lanternCastMask)"><use href="#lanternSource" class="lanternCastDirect"/></g>
+<g mask="url(#lanternCoreMask)"><use href="#lanternSource" class="lanternCoreDirect"/></g>
 ${falling}
 </svg>`;
   write('cherry-bamboo-cat-animated.svg', body);
