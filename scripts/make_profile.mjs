@@ -239,8 +239,10 @@ function exactCherryScene() {
   @keyframes fall{0%{opacity:0;transform:translate(0,0)}6%{opacity:.95}74%{opacity:.88}100%{opacity:0;transform:translate(var(--sway),850px)}}
   .lantern{mix-blend-mode:screen;animation:lanternFlicker 3.8s ease-in-out infinite}
   .lanternCore{mix-blend-mode:screen;animation:coreFlicker 3.8s ease-in-out infinite}
+  .lanternDim{mix-blend-mode:multiply;animation:dimFlicker 3.8s ease-in-out infinite}
   @keyframes lanternFlicker{0%,100%{opacity:.12}11%{opacity:.42}19%{opacity:.2}37%{opacity:.56}46%{opacity:.27}63%{opacity:.48}74%{opacity:.1}86%{opacity:.39}}
   @keyframes coreFlicker{0%,100%{opacity:.08}11%{opacity:.34}19%{opacity:.14}37%{opacity:.48}46%{opacity:.18}63%{opacity:.38}74%{opacity:.06}86%{opacity:.3}}
+  @keyframes dimFlicker{0%,100%{opacity:.24}11%{opacity:.03}19%{opacity:.18}37%{opacity:0}46%{opacity:.12}63%{opacity:.04}74%{opacity:.3}86%{opacity:.02}}
   image{image-rendering:pixelated}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}.falling{opacity:.35}.lantern{opacity:.2}.lanternCore{opacity:.14}}
 </style>
@@ -248,6 +250,7 @@ function exactCherryScene() {
 ${layers}
 <ellipse class="lantern" cx="383" cy="600" rx="235" ry="170" fill="url(#lanternGlow)"/>
 <ellipse class="lanternCore" cx="383" cy="600" rx="88" ry="61" fill="url(#lanternGlow)"/>
+<ellipse class="lanternDim" cx="389" cy="601" rx="68" ry="57" fill="#160903"/>
 ${falling}
 </svg>`;
   write('cherry-bamboo-cat-animated.svg', body);
