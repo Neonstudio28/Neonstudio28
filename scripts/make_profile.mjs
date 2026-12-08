@@ -303,6 +303,37 @@ function cherryTerminalHero() {
   const prompt = 'try "render a cat under cherry blossoms"';
   const cursorX = 82 + fontWidth(MONO, prompt, 13) + 10;
   const pink = '#e7a4a8';
+
+  const sx = 470 / 1588, sy = 360 / 1216;
+  const ax = (x) => 44 + x * sx;
+  const ay = (y) => 80 + y * sy;
+  const aw = (w) => w * sx;
+  const ah = (h) => h * sy;
+  const n = (v) => Number(v.toFixed(2));
+  const png = (file) => `data:image/png;base64,${fs.readFileSync(path.join(SRC, 'animation', file)).toString('base64')}`;
+
+  const lanternBox = [270, 590, 250, 200];
+  const lanternAt = `x="${n(ax(lanternBox[0]))}" y="${n(ay(lanternBox[1]))}" width="${n(aw(lanternBox[2]))}" height="${n(ah(lanternBox[3]))}"`;
+  const catBox = [930, 705, 70, 33];
+  const catAt = `x="${n(ax(catBox[0]))}" y="${n(ay(catBox[1]))}" width="${n(aw(catBox[2]))}" height="${n(ah(catBox[3]))}"`;
+
+  const petalDims = [[14, 22], [23, 23], [16, 19], [18, 21], [21, 23], [22, 23]];
+  const drops = [
+    [0, 66, 92, 18, 300, 10.8, -1.2], [2, 118, 100, -15, 292, 9.4, -4.9],
+    [3, 174, 88, 22, 310, 11.7, -7.1], [1, 232, 112, -24, 284, 10.2, -2.8],
+    [4, 292, 94, 16, 302, 12.1, -5.6], [5, 356, 104, -20, 296, 9.8, -8.4],
+    [0, 420, 96, 24, 304, 11.2, -3.7], [2, 476, 116, -18, 282, 10.5, -6.5],
+    [3, 142, 132, 30, 266, 12.8, -9.3], [4, 258, 126, -28, 274, 11.5, -0.8],
+    [1, 382, 138, 20, 260, 10.1, -7.9], [5, 452, 130, -26, 270, 12.5, -4.1],
+  ];
+  const petals = drops.map(([i, x, y, dx, dy, dur, begin]) => {
+    const [sw, sh] = petalDims[i];
+    return `<g transform="translate(${x} ${y})"><g opacity="0">
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.86;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="translate" values="0 0;${dx} ${dy}" keyTimes="0;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
+      <image href="${png(`petal-${i}.png`)}" x="0" y="0" width="${n(aw(sw))}" height="${n(ah(sh))}"/>
+    </g></g>`;
+  }).join('\n');
   const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Neonstudio28 terminal profile card with cherry garden artwork">
 <title>Neonstudio28 — cherry garden terminal</title>
 <defs>
@@ -325,6 +356,18 @@ function cherryTerminalHero() {
   <rect x="26" y="60" width="848" height="374" rx="12" fill="#07090c" stroke="${C.line}"/>
   <rect x="44" y="80" width="470" height="360" rx="9" fill="#000"/>
   <image href="${art}" x="44" y="80" width="470" height="360" preserveAspectRatio="xMidYMid meet" clip-path="url(#artclip)"/>
+  <g clip-path="url(#artclip)">
+    <image href="${png('lantern-dim.png')}" ${lanternAt} opacity="0">
+      <animate attributeName="opacity" values="0;.1;0;.16;0" keyTimes="0;.18;.42;.67;1" dur="3.8s" repeatCount="indefinite"/>
+    </image>
+    <image href="${png('lantern-bright.png')}" ${lanternAt} opacity=".12">
+      <animate attributeName="opacity" values=".12;.72;.2;.92;.16;.55;.12" keyTimes="0;.16;.31;.48;.63;.82;1" dur="3.8s" repeatCount="indefinite"/>
+    </image>
+    <image href="${png('cat-eyes-closed.png')}" ${catAt} opacity="0">
+      <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.855;.875;.91;1" dur="5.8s" repeatCount="indefinite"/>
+    </image>
+    ${petals}
+  </g>
   <rect x="44" y="80" width="470" height="360" rx="9" fill="none" stroke="#1d252e"/>
   <path d="M538 86V414" stroke="${C.lineSoft}" stroke-width="1.4"/>
 

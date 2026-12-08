@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node make_profile.mjs && python3 vectorize_exact_scene.py"
+    "build": "python3 make_cherry_animation_assets.py && node make_profile.mjs && python3 vectorize_exact_scene.py"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.2.5",
