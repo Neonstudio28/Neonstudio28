@@ -2,6 +2,7 @@
 """Extract small exact-artwork animation patches used by the terminal hero."""
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image
 
@@ -80,9 +81,49 @@ def extract_cat_blink(im):
     write_rgba(OUT / 'cat-eyes-closed.png', closed, alpha)
 
 
+def exterior_black_mask(im):
+    black = (im.max(axis=2) < 18).astype(np.uint8)
+    _, labels, _, _ = cv2.connectedComponentsWithStats(black, 8)
+    mask = np.zeros_like(black)
+    border_labels = set(np.unique(np.r_[labels[0, :], labels[-1, :], labels[:, 0], labels[:, -1]]))
+    for label in border_labels:
+        if label:
+            mask[labels == label] = 255
+    return cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=1)
+
+
+def write_filled_artwork(im):
+    """Fill only the exterior black void with a darkened extension of the scene.
+
+    The foreground artwork is not cropped or moved. A crop of the existing
+    garden is scaled behind those transparent exterior areas so the rectangular
+    terminal window does not show large black holes.
+    """
+    h, w = im.shape[:2]
+    pil = Image.fromarray(im)
+    backdrop = pil.crop((500, 130, 1450, 950)).resize((w, h), Image.Resampling.BILINEAR)
+    fill = np.array(backdrop).astype(np.float32)
+    fill = (fill - 18) * .78 + 12
+    fill = np.clip(np.round(fill / 5) * 5, 0, 255).astype(np.uint8)
+    # The source crop itself contains a few pure-black void pixels. Lift those
+    # to deep forest tones so the rectangular window has no black holes.
+    fill = np.maximum(fill, np.array([7, 11, 10], dtype=np.uint8))
+
+    mask = exterior_black_mask(im) > 0
+    filled = im.copy()
+    filled[mask] = fill[mask]
+    Image.fromarray(filled).save(
+        ROOT / 'assets' / 'profile-src' / 'cherry-garden-filled.webp',
+        lossless=True,
+        quality=100,
+        method=6,
+    )
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     im = np.array(Image.open(SRC).convert('RGB'))
+    write_filled_artwork(im)
     extract_petals(im)
     extract_lantern(im)
     extract_cat_blink(im)
