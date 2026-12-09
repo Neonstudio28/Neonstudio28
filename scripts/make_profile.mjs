@@ -92,8 +92,6 @@ function hero() {
   .z{opacity:0;animation:zfloat 4.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
   .z2{animation-delay:1.35s}.z3{animation-delay:2.7s}
   @keyframes zfloat{0%{opacity:0;transform:translate(0,12px) scale(.72)}18%{opacity:.9}70%{opacity:.55}100%{opacity:0;transform:translate(18px,-28px) scale(1.16)}}
-  .cursor{animation:blink 1.1s steps(1) infinite}
-  @keyframes blink{0%,52%{opacity:1}53%,100%{opacity:0}}
   .tw{animation:twinkle 3.7s ease-in-out infinite}.t2{animation-delay:1.1s}.t3{animation-delay:2.2s}
   @keyframes twinkle{0%,100%{opacity:.18}50%{opacity:.72}}
   .scan{animation:scan 7s linear infinite}
@@ -214,38 +212,42 @@ function cherryTerminalHero() {
     </g></g>`;
   };
   const windConfigs = {
-    'wind-left': { translate: '0 0;1.3 .4;-.6 0;0 0', angles: [0, .8, -.35, 0], dur: 5.8, keyTimes: '0;.35;.7;1', pivot: [.35, .12] },
-    'wind-right-top': { translate: '0 0;-1.5 .4;.7 0;0 0', angles: [0, -.9, .4, 0], dur: 6.4, keyTimes: '0;.38;.72;1', pivot: [.45, .08] },
-    'wind-right-mid': { translate: '0 0;-1.6 .5;.7 0;0 0', angles: [0, -.8, .35, 0], dur: 5.2, keyTimes: '0;.34;.72;1', pivot: [.48, .12] },
+    'wind-left': { translate: '0 0;1.3 .4;-.6 0;0 0', angles: [0, .8, -.35, 0], dur: 6, keyTimes: '0;.35;.7;1', pivot: [.35, .12] },
+    'wind-right-top': { translate: '0 0;-1.5 .4;.7 0;0 0', angles: [0, -.9, .4, 0], dur: 6, keyTimes: '0;.38;.72;1', pivot: [.45, .08] },
+    'wind-right-mid': { translate: '0 0;-1.6 .5;.7 0;0 0', angles: [0, -.8, .35, 0], dur: 6, keyTimes: '0;.34;.72;1', pivot: [.48, .12] },
   };
   const windLayers = manifest.wind.map((p) => movingPatch(p, windConfigs[p.className])).join('\n    ');
-  const tailLayer = movingPatch(manifest.tail, { translate: '0 0;0 -.8;0 .5;0 0', angles: [0, -6, 4, 0], dur: 4.7, keyTimes: '0;.3;.64;1', pivot: [.91, .43] });
+  const tailLayer = movingPatch(manifest.tail, { translate: '0 0;0 -.8;0 .5;0 0', angles: [0, -6, 4, 0], dur: 4, keyTimes: '0;.3;.64;1', pivot: [.91, .43] });
 
   const sr = (x, y, w, h, fill, extra = '') => `<rect x="${n(ax(x))}" y="${n(ay(y))}" width="${n(aw(w))}" height="${n(ah(h))}" fill="${fill}"${extra}/>`;
   const se = (cx, cy, rx, ry, fill, extra = '') => `<ellipse cx="${n(ax(cx))}" cy="${n(ay(cy))}" rx="${n(aw(rx))}" ry="${n(ah(ry))}" fill="${fill}"${extra}/>`;
   const spath = (points, stroke, width, extra = '') => `<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${n(ax(x))} ${n(ay(y))}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${n(aw(width))}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
   const blinkTimes = '0;.855;.86;.915;.92;1';
+  const dr = (x, y, w, h, fill, extra = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
+  const eyePixels = (x, y) => [
+    dr(x + 1, y, 5, 1, '#211b1b'),
+    dr(x, y + 1, 7, 1, '#e8922f'),
+    dr(x, y + 2, 7, 1, '#e8922f'),
+    dr(x + 1, y + 3, 5, 1, '#d97824'),
+    dr(x + 3, y + 1, 1, 3, '#080809'),
+    dr(x + 1, y + 1, 1, 1, '#fff7cf'),
+    dr(x + 5, y + 2, 1, 1, '#f4bd55', ' opacity=".8"'),
+  ].join('');
+  const closedPixels = (x, y) => [
+    dr(x, y, 7, 1, '#090707'),
+    dr(x + 1, y + 1, 1, 1, '#090707'),
+    dr(x + 3, y + 1, 1, 1, '#090707'),
+    dr(x + 5, y + 1, 1, 1, '#090707'),
+  ].join('');
   const catEyes = `<g opacity="1" shape-rendering="crispEdges">
-      <animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="${blinkTimes}" dur="5.8s" repeatCount="indefinite"/>
-      ${se(946, 717.2, 9.5, 6.4, '#e8922f', ` stroke="#2c1a15" stroke-width="${n(aw(1.1))}"`)}
-      ${se(946.2, 718.1, 7.1, 4.2, '#f0ad47', ' opacity=".72"')}
-      ${sr(944.5, 712.6, 3.1, 9.2, '#080809')}
-      ${sr(940.1, 713.3, 3.4, 2.8, '#fff7cf')}
-      ${spath([[938, 713.2], [942, 711.4], [949, 711.5], [954, 713.6]], '#211b1b', 1.5)}
-      ${se(986.4, 724.6, 11, 7.1, '#e8922f', ` stroke="#2c1a15" stroke-width="${n(aw(1.1))}"`)}
-      ${se(986.7, 725.6, 8.3, 4.7, '#f0ad47', ' opacity=".72"')}
-      ${sr(984.9, 719.1, 3.5, 10.7, '#080809')}
-      ${sr(979.6, 719.3, 3.6, 3, '#fff7cf')}
-      ${spath([[976, 719.2], [981, 716.8], [989, 717.1], [996, 719.7]], '#211b1b', 1.6)}
+      <animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="${blinkTimes}" dur="6s" repeatCount="indefinite"/>
+      ${eyePixels(321, 291)}
+      ${eyePixels(333, 293)}
     </g>
     <g opacity="0" shape-rendering="crispEdges">
-      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${blinkTimes}" dur="5.8s" repeatCount="indefinite"/>
-      ${spath([[938, 717.8], [942, 719.2], [949, 719.2], [954, 717.7]], '#090707', 4.2)}
-      ${spath([[941, 719.2], [940, 721.2]], '#090707', 2.4)}
-      ${spath([[950, 719.1], [952, 721]], '#090707', 2.4)}
-      ${spath([[976, 724.1], [981, 725.8], [989, 725.9], [996, 724]], '#090707', 4.4)}
-      ${spath([[980, 725.7], [979, 727.7]], '#090707', 2.4)}
-      ${spath([[991, 725.8], [993, 727.6]], '#090707', 2.4)}
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${blinkTimes}" dur="6s" repeatCount="indefinite"/>
+      ${closedPixels(321, 293)}
+      ${closedPixels(333, 295)}
     </g>`;
 
   const drift = [18, -15, 22, -24, 16, -20, 24, -18, 30, -26, 20, -28, 26];
@@ -254,7 +256,7 @@ function cherryTerminalHero() {
     const y = n(ay(p.y));
     const dx = drift[i % drift.length];
     const dy = n(Math.min(340, 360 - p.y * sy + 30 + (i % 4) * 8));
-    const dur = n(8.8 + (i % 5) * .9);
+    const dur = 12;
     const begin = -n((i * 1.73) % 10);
     return `<g transform="translate(${x} ${y})"><g opacity="0">
       <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.86;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
@@ -270,8 +272,6 @@ function cherryTerminalHero() {
 </defs>
 <style>
   image{image-rendering:pixelated}
-  .cursor{animation:blink 1.1s steps(1) infinite}
-  @keyframes blink{0%,52%{opacity:1}53%,100%{opacity:0}}
   image{will-change:transform}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -289,10 +289,10 @@ function cherryTerminalHero() {
     ${windLayers}
     ${tailLayer}
     <image href="${png('lantern-dim.png')}" ${lanternAt} opacity="0">
-      <animate attributeName="opacity" values="0;.1;0;.16;0" keyTimes="0;.18;.42;.67;1" dur="3.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values="0;.1;0;.16;0" keyTimes="0;.18;.42;.67;1" dur="4s" repeatCount="indefinite"/>
     </image>
     <image href="${png('lantern-bright.png')}" ${lanternAt} opacity=".12">
-      <animate attributeName="opacity" values=".12;.72;.2;.92;.16;.55;.12" keyTimes="0;.16;.31;.48;.63;.82;1" dur="3.8s" repeatCount="indefinite"/>
+      <animate attributeName="opacity" values=".12;.72;.2;.92;.16;.55;.12" keyTimes="0;.16;.31;.48;.63;.82;1" dur="4s" repeatCount="indefinite"/>
     </image>
     ${catEyes}
     ${petals}
@@ -319,7 +319,7 @@ function cherryTerminalHero() {
   <rect x="26" y="452" width="848" height="42" rx="10" fill="#0a0d11" stroke="${C.line}"/>
   ${mono('>', 47, 479, 15, C.orange)}
   ${mono(prompt, 82, 479, 13, C.soft)}
-  <rect class="cursor" x="${cursorX}" y="467" width="8" height="15" fill="${pink}"/>
+  <rect x="${cursorX}" y="467" width="8" height="15" fill="${pink}"><animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.52;.53;.99;1" dur="1s" repeatCount="indefinite"/></rect>
   ${mono('ready · pixels loaded', 47, 506, 10.5, C.dim)}
 </g>
 </svg>`;
