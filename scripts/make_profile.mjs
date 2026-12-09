@@ -338,6 +338,33 @@ function cherryTerminalHero() {
   const windLayers = manifest.wind.map((p) => movingPatch(p, windConfigs[p.className])).join('\n    ');
   const tailLayer = movingPatch(manifest.tail, { translate: '0 0;0 -.8;0 .5;0 0', angles: [0, -6, 4, 0], dur: 4.7, keyTimes: '0;.3;.64;1', pivot: [.91, .43] });
 
+  const sr = (x, y, w, h, fill, extra = '') => `<rect x="${n(ax(x))}" y="${n(ay(y))}" width="${n(aw(w))}" height="${n(ah(h))}" fill="${fill}"${extra}/>`;
+  const se = (cx, cy, rx, ry, fill, extra = '') => `<ellipse cx="${n(ax(cx))}" cy="${n(ay(cy))}" rx="${n(aw(rx))}" ry="${n(ah(ry))}" fill="${fill}"${extra}/>`;
+  const spath = (points, stroke, width, extra = '') => `<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${n(ax(x))} ${n(ay(y))}`).join(' ')}" fill="none" stroke="${stroke}" stroke-width="${n(aw(width))}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
+  const blinkTimes = '0;.855;.86;.915;.92;1';
+  const catEyes = `<g opacity="1" shape-rendering="crispEdges">
+      <animate attributeName="opacity" values="1;1;0;0;1;1" keyTimes="${blinkTimes}" dur="5.8s" repeatCount="indefinite"/>
+      ${se(946, 717.2, 9.5, 6.4, '#e8922f', ` stroke="#2c1a15" stroke-width="${n(aw(1.1))}"`)}
+      ${se(946.2, 718.1, 7.1, 4.2, '#f0ad47', ' opacity=".72"')}
+      ${sr(944.5, 712.6, 3.1, 9.2, '#080809')}
+      ${sr(940.1, 713.3, 3.4, 2.8, '#fff7cf')}
+      ${spath([[938, 713.2], [942, 711.4], [949, 711.5], [954, 713.6]], '#211b1b', 1.5)}
+      ${se(986.4, 724.6, 11, 7.1, '#e8922f', ` stroke="#2c1a15" stroke-width="${n(aw(1.1))}"`)}
+      ${se(986.7, 725.6, 8.3, 4.7, '#f0ad47', ' opacity=".72"')}
+      ${sr(984.9, 719.1, 3.5, 10.7, '#080809')}
+      ${sr(979.6, 719.3, 3.6, 3, '#fff7cf')}
+      ${spath([[976, 719.2], [981, 716.8], [989, 717.1], [996, 719.7]], '#211b1b', 1.6)}
+    </g>
+    <g opacity="0" shape-rendering="crispEdges">
+      <animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="${blinkTimes}" dur="5.8s" repeatCount="indefinite"/>
+      ${spath([[938, 717.8], [942, 719.2], [949, 719.2], [954, 717.7]], '#090707', 4.2)}
+      ${spath([[941, 719.2], [940, 721.2]], '#090707', 2.4)}
+      ${spath([[950, 719.1], [952, 721]], '#090707', 2.4)}
+      ${spath([[976, 724.1], [981, 725.8], [989, 725.9], [996, 724]], '#090707', 4.4)}
+      ${spath([[980, 725.7], [979, 727.7]], '#090707', 2.4)}
+      ${spath([[991, 725.8], [993, 727.6]], '#090707', 2.4)}
+    </g>`;
+
   const drift = [18, -15, 22, -24, 16, -20, 24, -18, 30, -26, 20, -28, 26];
   const petals = manifest.petals.map((p, i) => {
     const x = n(ax(p.x));
@@ -384,9 +411,7 @@ function cherryTerminalHero() {
     <image href="${png('lantern-bright.png')}" ${lanternAt} opacity=".12">
       <animate attributeName="opacity" values=".12;.72;.2;.92;.16;.55;.12" keyTimes="0;.16;.31;.48;.63;.82;1" dur="3.8s" repeatCount="indefinite"/>
     </image>
-    <image href="${png('cat-eyes-closed.png')}" ${catAt} opacity="0">
-      <animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0;.855;.875;.91;1" dur="5.8s" repeatCount="indefinite"/>
-    </image>
+    ${catEyes}
     ${petals}
   </g>
   <rect x="44" y="80" width="470" height="360" rx="9" fill="none" stroke="#1d252e"/>

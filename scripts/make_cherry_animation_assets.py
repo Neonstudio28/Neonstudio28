@@ -125,6 +125,17 @@ def extract_wind(im):
     return inpaint(base, mask, 4), meta
 
 
+def erase_cat_eyes(im):
+    # Remove the painted eyes before vector-native eyes are layered in the SVG.
+    # Inpainting the small patches lets the closed frame read as fur instead of
+    # a rectangular sticker over the cat's face.
+    mask = np.zeros(im.shape[:2], np.uint8)
+    cv2.ellipse(mask, (946, 717), (12, 9), 0, 0, 360, 255, -1)
+    cv2.ellipse(mask, (986, 725), (14, 10), 0, 0, 360, 255, -1)
+    mask = cv2.dilate(mask, np.ones((2, 2), np.uint8), iterations=1)
+    return inpaint(im, mask, 3)
+
+
 def extract_cat_tail(im):
     # The tail tip is a curved cuff of exact cat pixels. It is cut out, the grass
     # underneath is inpainted, and the SVG rotates the extracted cuff subtly.
@@ -226,6 +237,7 @@ def main():
     base, petals = extract_petals(filled)
     base, wind = extract_wind(base)
     base, tail = extract_cat_tail(base)
+    base = erase_cat_eyes(base)
     write_webp(ROOT / 'assets' / 'profile-src' / 'cherry-garden-motion-base.webp', base)
 
     extract_lantern(filled)
