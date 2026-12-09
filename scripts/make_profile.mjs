@@ -9,7 +9,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import opentype from 'opentype.js';
-import sharp from 'sharp';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -37,14 +36,6 @@ const sans = (s, x, y, size, fill, o) => txt(SANS, s, x, y, size, fill, o);
 const bold = (s, x, y, size, fill, o) => txt(BOLD, s, x, y, size, fill, o);
 const mono = (s, x, y, size, fill, o) => txt(MONO, s, x, y, size, fill, o);
 
-async function raster(file, w, h, quality = 72) {
-  const input = path.join(SRC, file);
-  const data = await sharp(input)
-    .resize(w, h, { fit: 'cover', position: 'center' })
-    .webp({ quality, effort: 5 })
-    .toBuffer();
-  return `data:image/webp;base64,${data.toString('base64')}`;
-}
 
 function write(name, body) {
   fs.writeFileSync(path.join(OUT, name), body);
@@ -187,89 +178,6 @@ function hero() {
 }
 
 /* ------------------------------------------------------- exact cherry scene */
-
-/* ---------------------------------------------------------------- cards */
-
-function slideshow(images, w, h, { hold = 3, fade = 0.9, cut = false } = {}) {
-  const n = images.length;
-  const cycle = cut ? hold * n : (hold + fade) * n;
-  let css = '', out = '';
-  images.forEach((img, i) => {
-    const pct = (s) => +(s / cycle * 100).toFixed(3);
-    if (i > 0) {
-      const a = i * (cut ? hold : hold + fade);
-      const start = cut ? a : a - fade;
-      const end = a + hold;
-      const f = cut
-        ? `0%,${pct(a) - 0.001}%{opacity:0}${pct(a)}%,${pct(end) - 0.001}%{opacity:1}${pct(end)}%,100%{opacity:0}`
-        : `0%,${pct(start)}%{opacity:0}${pct(a)}%,${pct(end)}%{opacity:1}${pct(Math.min(end + fade, cycle))}%,100%{opacity:${i === n - 1 ? 1 : 0}}`;
-      css += `@keyframes s${i}{${f}}.s${i}{animation:s${i} ${cycle}s linear infinite}`;
-    }
-    out += `<image href="${img}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"${i ? ` class="s${i}"` : ''}/>`;
-  });
-  return { css, out };
-}
-
-async function frameSet(files, w, h, quality = 68) {
-  return Promise.all(files.map((f) => raster(f, w, h, quality)));
-}
-
-function tile({ w, h, plate, name, desc, right, sub, title, big }) {
-  return ({ css = '', art }) => {
-    const gx = 5, tw = w - gx * 2, th = h - 4, ih = th - plate;
-    const nameSize = big ? 21 : 16.5, descSize = big ? 13.5 : 12.5, pad = big ? 16 : 13;
-    const y1 = ih + (big ? 25 : 22), y2 = ih + (big ? 44 : 40);
-    const rx = tw - pad;
-    let side = '';
-    if (right) side += mono(right, rx, y1 - 0.5, big ? 10.5 : 9.5, '#a3a3a3', { anchor: 'end' });
-    if (sub) side += sans(sub, rx, y2, descSize, '#a3a3a3', { anchor: 'end' });
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">
-<title>${esc(title)}</title><defs><clipPath id="c"><rect width="${tw}" height="${th}" rx="14"/></clipPath></defs>
-<style>${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
-<g transform="translate(${gx} 0)" clip-path="url(#c)"><rect width="${tw}" height="${th}" fill="#0e0e0e"/>${art(tw, ih)}
-${bold(name, pad, y1, nameSize, '#fff')}${sans(desc, pad, y2, descSize, '#a3a3a3')}${side}</g>
-</svg>`;
-  };
-}
-
-function kenBurns(img, w, h, dur = 10) {
-  const dx = Math.round(w * 0.11), dy = Math.round(h * 0.1);
-  const css = `@keyframes kb{0%,100%{transform:translate(0,0)}50%{transform:translate(${-dx}px,${-dy}px)}}.kb{animation:kb ${dur}s ease-in-out infinite}`;
-  return {
-    css,
-    out: `<defs><clipPath id="kbclip"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#kbclip)"><g class="kb"><image href="${img}" width="${Math.round(w * 1.16)}" height="${Math.round(h * 1.16)}" preserveAspectRatio="xMidYMid slice"/></g></g>`,
-  };
-}
-
-const BIG = { w: 423, h: 192, plate: 58, big: true };
-const SMALL = { w: 211, h: 140, plate: 54, big: false };
-const IMG_BIG = [BIG.w - 10, BIG.h - 4 - BIG.plate];
-const IMG_SMALL = [SMALL.w - 10, SMALL.h - 4 - SMALL.plate];
-
-function palmTile(show) {
-  write('tile-palm.svg', tile({ ...BIG, name: 'Palm', desc: 'Native macOS AI software studio', right: 'rust · macos', sub: 'usepalm.tech', title: 'Palm, native macOS AI software studio. Rust and macOS. usepalm.tech' })({ css: show.css, art: () => show.out }));
-}
-
-function asciiTile(show) {
-  write('tile-ascii.svg', tile({ ...BIG, name: 'ASCII PFP Maker', desc: 'Photos become dense terminal portraits', right: 'python · PIL', sub: 'ascii portraits', title: 'ASCII PFP Maker, photos become dense terminal portraits. Python and PIL.' })({ css: show.css, art: () => show.out }));
-}
-
-function macosTile(show) {
-  write('tile-macos.svg', tile({ ...SMALL, name: 'macOS 26 web', desc: 'Liquid glass in a browser', right: 'js', title: 'macOS 26 web, liquid glass in a browser.' })({ css: show.css, art: () => show.out }));
-}
-
-function portfolioTile(show) {
-  write('tile-portfolio.svg', tile({ ...SMALL, name: 'Tokyo balcony', desc: 'Interactive portfolio scene', right: 'webgl', title: 'Tokyo balcony, interactive portfolio scene.' })({ css: show.css, art: () => show.out }));
-}
-
-function skillsTile(show) {
-  write('tile-agent-skills.svg', tile({ ...SMALL, name: 'agent skills', desc: '74 game-dev skills for agents', right: 'oss', title: 'Agent skills, 74 game-dev skills for agents.' })({ css: show.css, art: () => show.out }));
-}
-
-function moreTile(show) {
-  write('tile-more.svg', tile({ ...SMALL, name: 'experiments', desc: 'Renders, tools and prototypes', right: 'github', title: 'More experiments, renders, tools and prototypes.' })({ css: show.css, art: () => show.out }));
-}
-
 
 function cherryTerminalHero() {
   const W = 900, H = 520;
@@ -422,38 +330,3 @@ function cherryTerminalHero() {
 
 hero();
 cherryTerminalHero();
-palmTile(slideshow(
-  await frameSet(['tiles/palm-1.jpg', 'tiles/palm-2.jpg', 'tiles/palm-3.jpg'], ...IMG_BIG, 68),
-  ...IMG_BIG,
-  { hold: 3.2, fade: 0.75 },
-));
-
-asciiTile(slideshow(
-  await frameSet(['tiles/ascii-3.png', 'tiles/ascii-1.png', 'tiles/ascii-2.png'], ...IMG_BIG, 70),
-  ...IMG_BIG,
-  { hold: 2.7, fade: 0.65 },
-));
-
-macosTile(slideshow(
-  await frameSet(['tiles/macos-ui-crop.jpg', 'tiles/macos-1.jpg'], ...IMG_SMALL, 70),
-  ...IMG_SMALL,
-  { hold: 3.1, fade: 0.8 },
-));
-
-portfolioTile(kenBurns(
-  await raster('tiles/tokyo-1.jpg', Math.round(IMG_SMALL[0] * 1.16), Math.round(IMG_SMALL[1] * 1.16), 74),
-  ...IMG_SMALL,
-  11,
-));
-
-skillsTile(kenBurns(
-  await raster('tiles/agent-skills-crop.jpg', Math.round(IMG_SMALL[0] * 1.16), Math.round(IMG_SMALL[1] * 1.16), 70),
-  ...IMG_SMALL,
-  12,
-));
-
-moreTile(kenBurns(
-  await raster('cherry-garden-filled.webp', Math.round(IMG_SMALL[0] * 1.16), Math.round(IMG_SMALL[1] * 1.16), 74),
-  ...IMG_SMALL,
-  10,
-));
