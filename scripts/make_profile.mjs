@@ -298,8 +298,9 @@ ${frameClose}`;
 
 function cherryTerminalHero() {
   const W = 900, H = 520;
-  const artData = fs.readFileSync(path.join(SRC, 'cherry-garden-filled.webp')).toString('base64');
+  const artData = fs.readFileSync(path.join(SRC, 'cherry-garden-motion-base.webp')).toString('base64');
   const art = `data:image/webp;base64,${artData}`;
+  const manifest = JSON.parse(fs.readFileSync(path.join(SRC, 'animation', 'manifest.json'), 'utf8'));
   const prompt = 'try "render a cat under cherry blossoms"';
   const cursorX = 82 + fontWidth(MONO, prompt, 13) + 10;
   const pink = '#e7a4a8';
@@ -317,21 +318,38 @@ function cherryTerminalHero() {
   const catBox = [930, 705, 70, 33];
   const catAt = `x="${n(ax(catBox[0]))}" y="${n(ay(catBox[1]))}" width="${n(aw(catBox[2]))}" height="${n(ah(catBox[3]))}"`;
 
-  const petalDims = [[14, 22], [23, 23], [16, 19], [18, 21], [21, 23], [22, 23]];
-  const drops = [
-    [0, 66, 92, 18, 300, 10.8, -1.2], [2, 118, 100, -15, 292, 9.4, -4.9],
-    [3, 174, 88, 22, 310, 11.7, -7.1], [1, 232, 112, -24, 284, 10.2, -2.8],
-    [4, 292, 94, 16, 302, 12.1, -5.6], [5, 356, 104, -20, 296, 9.8, -8.4],
-    [0, 420, 96, 24, 304, 11.2, -3.7], [2, 476, 116, -18, 282, 10.5, -6.5],
-    [3, 142, 132, 30, 266, 12.8, -9.3], [4, 258, 126, -28, 274, 11.5, -0.8],
-    [1, 382, 138, 20, 260, 10.1, -7.9], [5, 452, 130, -26, 270, 12.5, -4.1],
-  ];
-  const petals = drops.map(([i, x, y, dx, dy, dur, begin]) => {
-    const [sw, sh] = petalDims[i];
+  const movingPatch = (p, cfg) => {
+    const x = n(ax(p.x)), y = n(ay(p.y)), w = n(aw(p.w)), h = n(ah(p.h));
+    const cx = n(w * cfg.pivot[0]), cy = n(h * cfg.pivot[1]);
+    const rotate = cfg.angles.map((a) => `${a} ${cx} ${cy}`).join(';');
+    return `<g transform="translate(${x} ${y})"><g>
+      <animateTransform attributeName="transform" type="translate" values="${cfg.translate}" keyTimes="${cfg.keyTimes}" dur="${cfg.dur}s" repeatCount="indefinite"/>
+      <g>
+        <animateTransform attributeName="transform" type="rotate" values="${rotate}" keyTimes="${cfg.keyTimes}" dur="${cfg.dur}s" repeatCount="indefinite"/>
+        <image href="${png(p.file)}" x="0" y="0" width="${w}" height="${h}"/>
+      </g>
+    </g></g>`;
+  };
+  const windConfigs = {
+    'wind-left': { translate: '0 0;2.5 .8;-1 0;0 0', angles: [0, 1.6, -.7, 0], dur: 5.8, keyTimes: '0;.35;.7;1', pivot: [.35, .12] },
+    'wind-right-top': { translate: '0 0;-3 .7;1.2 0;0 0', angles: [0, -1.8, .8, 0], dur: 6.4, keyTimes: '0;.38;.72;1', pivot: [.45, .08] },
+    'wind-right-mid': { translate: '0 0;-3.5 1;1.4 0;0 0', angles: [0, -2.1, .9, 0], dur: 5.2, keyTimes: '0;.34;.72;1', pivot: [.48, .12] },
+  };
+  const windLayers = manifest.wind.map((p) => movingPatch(p, windConfigs[p.className])).join('\n    ');
+  const tailLayer = movingPatch(manifest.tail, { translate: '0 0;0 -.8;0 .5;0 0', angles: [0, -6, 4, 0], dur: 4.7, keyTimes: '0;.3;.64;1', pivot: [.91, .43] });
+
+  const drift = [18, -15, 22, -24, 16, -20, 24, -18, 30, -26, 20, -28, 26];
+  const petals = manifest.petals.map((p, i) => {
+    const x = n(ax(p.x));
+    const y = n(ay(p.y));
+    const dx = drift[i % drift.length];
+    const dy = n(Math.min(340, 360 - p.y * sy + 30 + (i % 4) * 8));
+    const dur = n(8.8 + (i % 5) * .9);
+    const begin = -n((i * 1.73) % 10);
     return `<g transform="translate(${x} ${y})"><g opacity="0">
       <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.08;.86;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
       <animateTransform attributeName="transform" type="translate" values="0 0;${dx} ${dy}" keyTimes="0;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
-      <image href="${png(`petal-${i}.png`)}" x="0" y="0" width="${n(aw(sw))}" height="${n(ah(sh))}"/>
+      <image href="${png(p.file)}" x="0" y="0" width="${n(aw(p.w))}" height="${n(ah(p.h))}"/>
     </g></g>`;
   }).join('\n');
   const body = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Neonstudio28 terminal profile card with cherry garden artwork">
@@ -344,6 +362,7 @@ function cherryTerminalHero() {
   image{image-rendering:pixelated}
   .cursor{animation:blink 1.1s steps(1) infinite}
   @keyframes blink{0%,52%{opacity:1}53%,100%{opacity:0}}
+  image{will-change:transform}
   @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="${W}" height="${H}" fill="#05070b"/>
@@ -357,6 +376,8 @@ function cherryTerminalHero() {
   <rect x="44" y="80" width="470" height="360" rx="9" fill="#000"/>
   <image href="${art}" x="44" y="80" width="470" height="360" preserveAspectRatio="xMidYMid meet" clip-path="url(#artclip)"/>
   <g clip-path="url(#artclip)">
+    ${windLayers}
+    ${tailLayer}
     <image href="${png('lantern-dim.png')}" ${lanternAt} opacity="0">
       <animate attributeName="opacity" values="0;.1;0;.16;0" keyTimes="0;.18;.42;.67;1" dur="3.8s" repeatCount="indefinite"/>
     </image>

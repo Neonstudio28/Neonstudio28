@@ -1,0 +1,128 @@
+{
+  "petals": [
+    {
+      "file": "petal-0.png",
+      "x": 783,
+      "y": 232,
+      "w": 14,
+      "h": 22
+    },
+    {
+      "file": "petal-1.png",
+      "x": 1075,
+      "y": 402,
+      "w": 23,
+      "h": 23
+    },
+    {
+      "file": "petal-2.png",
+      "x": 1208,
+      "y": 337,
+      "w": 16,
+      "h": 19
+    },
+    {
+      "file": "petal-3.png",
+      "x": 1137,
+      "y": 319,
+      "w": 18,
+      "h": 21
+    },
+    {
+      "file": "petal-4.png",
+      "x": 557,
+      "y": 130,
+      "w": 21,
+      "h": 23
+    },
+    {
+      "file": "petal-5.png",
+      "x": 708,
+      "y": 177,
+      "w": 22,
+      "h": 23
+    },
+    {
+      "file": "petal-6.png",
+      "x": 549,
+      "y": 130,
+      "w": 23,
+      "h": 22
+    },
+    {
+      "file": "petal-7.png",
+      "x": 814,
+      "y": 144,
+      "w": 12,
+      "h": 23
+    },
+    {
+      "file": "petal-8.png",
+      "x": 871,
+      "y": 249,
+      "w": 21,
+      "h": 21
+    },
+    {
+      "file": "petal-9.png",
+      "x": 1109,
+      "y": 328,
+      "w": 23,
+      "h": 14
+    },
+    {
+      "file": "petal-10.png",
+      "x": 1170,
+      "y": 410,
+      "w": 22,
+      "h": 10
+    },
+    {
+      "file": "petal-11.png",
+      "x": 439,
+      "y": 389,
+      "w": 23,
+      "h": 23
+    },
+    {
+      "file": "petal-12.png",
+      "x": 339,
+      "y": 428,
+      "w": 23,
+      "h": 12
+    }
+  ],
+  "wind": [
+    {
+      "file": "wind-left.png",
+      "x": 0,
+      "y": 0,
+      "w": 340,
+      "h": 380,
+      "className": "wind-left"
+    },
+    {
+      "file": "wind-right-top.png",
+      "x": 1180,
+      "y": 0,
+      "w": 405,
+      "h": 330,
+      "className": "wind-right-top"
+    },
+    {
+      "file": "wind-right-mid.png",
+      "x": 1180,
+      "y": 330,
+      "w": 408,
+      "h": 430,
+      "className": "wind-right-mid"
+    }
+  ],
+  "tail": {
+    "file": "cat-tail-tip.png",
+    "x": 862,
+    "y": 812,
+    "w": 56,
+    "h": 62
+  }
+}
