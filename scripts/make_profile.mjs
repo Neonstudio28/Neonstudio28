@@ -412,7 +412,7 @@ function cherryTerminalHero() {
   ${mono('>', 47, 479, 15, C.orange)}
   ${mono(prompt, 82, 479, 13, C.soft)}
   <rect class="cursor" x="${cursorX}" y="467" width="8" height="15" fill="${pink}"/>
-  ${mono('ready · pixels loaded', 47, 510, 10.5, C.dim)}
+  ${mono('ready · pixels loaded', 47, 506, 10.5, C.dim)}
 </g>
 </svg>`;
   write('hero-cherry-terminal.svg', body);
