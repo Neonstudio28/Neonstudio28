@@ -331,9 +331,9 @@ function cherryTerminalHero() {
     </g></g>`;
   };
   const windConfigs = {
-    'wind-left': { translate: '0 0;2.5 .8;-1 0;0 0', angles: [0, 1.6, -.7, 0], dur: 5.8, keyTimes: '0;.35;.7;1', pivot: [.35, .12] },
-    'wind-right-top': { translate: '0 0;-3 .7;1.2 0;0 0', angles: [0, -1.8, .8, 0], dur: 6.4, keyTimes: '0;.38;.72;1', pivot: [.45, .08] },
-    'wind-right-mid': { translate: '0 0;-3.5 1;1.4 0;0 0', angles: [0, -2.1, .9, 0], dur: 5.2, keyTimes: '0;.34;.72;1', pivot: [.48, .12] },
+    'wind-left': { translate: '0 0;1.3 .4;-.6 0;0 0', angles: [0, .8, -.35, 0], dur: 5.8, keyTimes: '0;.35;.7;1', pivot: [.35, .12] },
+    'wind-right-top': { translate: '0 0;-1.5 .4;.7 0;0 0', angles: [0, -.9, .4, 0], dur: 6.4, keyTimes: '0;.38;.72;1', pivot: [.45, .08] },
+    'wind-right-mid': { translate: '0 0;-1.6 .5;.7 0;0 0', angles: [0, -.8, .35, 0], dur: 5.2, keyTimes: '0;.34;.72;1', pivot: [.48, .12] },
   };
   const windLayers = manifest.wind.map((p) => movingPatch(p, windConfigs[p.className])).join('\n    ');
   const tailLayer = movingPatch(manifest.tail, { translate: '0 0;0 -.8;0 .5;0 0', angles: [0, -6, 4, 0], dur: 4.7, keyTimes: '0;.3;.64;1', pivot: [.91, .43] });
@@ -412,7 +412,7 @@ function cherryTerminalHero() {
   ${mono('>', 47, 479, 15, C.orange)}
   ${mono(prompt, 82, 479, 13, C.soft)}
   <rect class="cursor" x="${cursorX}" y="467" width="8" height="15" fill="${pink}"/>
-  ${mono('ready · pixels loaded', 47, 510, 10.5, C.dim)}
+  ${mono('ready · pixels loaded', 47, 506, 10.5, C.dim)}
 </g>
 </svg>`;
   write('hero-cherry-terminal.svg', body);

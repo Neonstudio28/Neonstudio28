@@ -5,7 +5,7 @@ import json
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'assets' / 'profile-src' / 'cherry-garden-exact.webp'
@@ -89,7 +89,16 @@ def extract_wind(im):
         crop = im[y0:y1, x0:x1].copy()
         hsv = cv2.cvtColor(crop, cv2.COLOR_RGB2HSV)
         h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-        alpha = ((h >= 18) & (h <= 55) & (s > 45) & (v > 60)).astype(np.uint8) * 255
+        alpha = ((h >= 18) & (h <= 55) & (s > 75) & (v > 90)).astype(np.uint8) * 255
+
+        # Keep leaf masses, but suppress long vertical bamboo-trunk fragments.
+        # Moving those rigidly reads as duplicated foreground instead of wind.
+        grouped = cv2.dilate((alpha > 0).astype(np.uint8), np.ones((5, 5), np.uint8), iterations=1)
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped, 8)
+        for label in range(1, count):
+            cw, ch = stats[label, cv2.CC_STAT_WIDTH], stats[label, cv2.CC_STAT_HEIGHT]
+            if ch > 70 and cw < 42:
+                alpha[(labels == label) & (alpha > 0)] = 0
 
         # Drop isolated noise while preserving thin leaf shapes.
         count, labels, stats, _ = cv2.connectedComponentsWithStats((alpha > 0).astype(np.uint8), 8)
@@ -192,10 +201,15 @@ def write_filled_artwork(im):
     h, w = im.shape[:2]
     pil = Image.fromarray(im)
     backdrop = pil.crop((500, 130, 1450, 950)).resize((w, h), Image.Resampling.BILINEAR)
+    # The void fill must read as distant forest atmosphere, not as a repeated
+    # copy of foreground leaves. Heavy blur keeps the window filled without a
+    # visible overlap/duplicate-object artifact around the island edges.
+    backdrop = backdrop.filter(ImageFilter.GaussianBlur(18))
+    backdrop = backdrop.resize((w // 8, h // 8), Image.Resampling.BILINEAR).resize((w, h), Image.Resampling.NEAREST)
     fill = np.array(backdrop).astype(np.float32)
-    fill = (fill - 18) * .78 + 12
-    fill = np.clip(np.round(fill / 5) * 5, 0, 255).astype(np.uint8)
-    fill = np.maximum(fill, np.array([7, 11, 10], dtype=np.uint8))
+    fill = (fill - 14) * .58 + 8
+    fill = np.clip(np.round(fill / 7) * 7, 0, 255).astype(np.uint8)
+    fill = np.maximum(fill, np.array([6, 10, 9], dtype=np.uint8))
 
     mask = exterior_black_mask(im) > 0
     filled = im.copy()

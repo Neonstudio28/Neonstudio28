@@ -95,25 +95,25 @@
   "wind": [
     {
       "file": "wind-left.png",
-      "x": 0,
-      "y": 0,
-      "w": 340,
-      "h": 380,
+      "x": 87,
+      "y": 150,
+      "w": 253,
+      "h": 230,
       "className": "wind-left"
     },
     {
       "file": "wind-right-top.png",
       "x": 1180,
-      "y": 0,
-      "w": 405,
-      "h": 330,
+      "y": 27,
+      "w": 330,
+      "h": 303,
       "className": "wind-right-top"
     },
     {
       "file": "wind-right-mid.png",
       "x": 1180,
       "y": 330,
-      "w": 408,
+      "w": 331,
       "h": 430,
       "className": "wind-right-mid"
     }
