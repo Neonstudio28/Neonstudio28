@@ -190,109 +190,84 @@ function hero() {
 
 /* ---------------------------------------------------------------- cards */
 
-function frameOpen(w, h, label) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">
-<title>${esc(label)}</title>
-<defs><clipPath id="c"><rect x="5" y="0" width="${w - 10}" height="${h - 4}" rx="14"/></clipPath></defs>
-<style>@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
-<g clip-path="url(#c)"><rect x="5" y="0" width="${w - 10}" height="${h - 4}" fill="#0b0e12"/>`;
-}
-const frameClose = '</g></svg>';
-
-function bottomInfo({ w, h, previewH, title, desc, meta, accent }) {
-  const large = w > 300;
-  const titleSize = large ? 23 : 16.5;
-  const descSize = large ? 12.5 : 10.5;
-  const yTitle = previewH + (large ? 33 : 29);
-  const yDesc = previewH + (large ? 55 : 49);
-  return `<rect x="5" y="${previewH}" width="${w - 10}" height="${h - previewH - 4}" fill="#0b0e12"/>
-<rect x="5" y="${previewH}" width="${w - 10}" height="1" fill="${accent}" opacity=".55"/>
-${bold(title, 18, yTitle, titleSize, C.ink)}
-${mono(meta, w - 18, yTitle, large ? 10.5 : 9, accent, { anchor: 'end' })}
-${sans(desc, 18, yDesc, descSize, C.soft)}`;
+function slideshow(images, w, h, { hold = 3, fade = 0.9, cut = false } = {}) {
+  const n = images.length;
+  const cycle = cut ? hold * n : (hold + fade) * n;
+  let css = '', out = '';
+  images.forEach((img, i) => {
+    const pct = (s) => +(s / cycle * 100).toFixed(3);
+    if (i > 0) {
+      const a = i * (cut ? hold : hold + fade);
+      const start = cut ? a : a - fade;
+      const end = a + hold;
+      const f = cut
+        ? `0%,${pct(a) - 0.001}%{opacity:0}${pct(a)}%,${pct(end) - 0.001}%{opacity:1}${pct(end)}%,100%{opacity:0}`
+        : `0%,${pct(start)}%{opacity:0}${pct(a)}%,${pct(end)}%{opacity:1}${pct(Math.min(end + fade, cycle))}%,100%{opacity:${i === n - 1 ? 1 : 0}}`;
+      css += `@keyframes s${i}{${f}}.s${i}{animation:s${i} ${cycle}s linear infinite}`;
+    }
+    out += `<image href="${img}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"${i ? ` class="s${i}"` : ''}/>`;
+  });
+  return { css, out };
 }
 
-function palmTile(img, icon) {
-  const w = 423, h = 192, p = 112;
-  const s = `${frameOpen(w, h, 'Palm, a native macOS AI software studio')}
-<image href="${img}" x="5" y="0" width="413" height="${p}" preserveAspectRatio="xMidYMid slice"/>
-<rect x="5" y="0" width="413" height="${p}" fill="#000" opacity=".08"/>
-<image href="${icon}" x="318" y="11" width="90" height="90" opacity=".96"/>
-${bottomInfo({ w, h, previewH: p, title: 'Palm', desc: 'Native macOS AI software studio', meta: 'rust · macOS', accent: C.orange })}
-${frameClose}`;
-  write('tile-palm.svg', s);
+async function frameSet(files, w, h, quality = 68) {
+  return Promise.all(files.map((f) => raster(f, w, h, quality)));
 }
 
-function asciiTile(img) {
-  const w = 423, h = 192, p = 112;
-  const s = `${frameOpen(w, h, 'ASCII PFP Maker, photos converted into dense ASCII portraits')}
-<rect x="5" y="0" width="413" height="${p}" fill="#050505"/>
-<image href="${img}" x="5" y="0" width="413" height="${p}" preserveAspectRatio="xMidYMid slice"/>
-<rect x="5" y="0" width="413" height="${p}" fill="#000" opacity=".08"/>
-${bottomInfo({ w, h, previewH: p, title: 'ASCII PFP Maker', desc: 'Photos become dense terminal portraits', meta: 'python · PIL', accent: C.mint })}
-${frameClose}`;
-  write('tile-ascii.svg', s);
+function tile({ w, h, plate, name, desc, right, sub, title, big }) {
+  return ({ css = '', art }) => {
+    const gx = 5, tw = w - gx * 2, th = h - 4, ih = th - plate;
+    const nameSize = big ? 21 : 16.5, descSize = big ? 13.5 : 12.5, pad = big ? 16 : 13;
+    const y1 = ih + (big ? 25 : 22), y2 = ih + (big ? 44 : 40);
+    const rx = tw - pad;
+    let side = '';
+    if (right) side += mono(right, rx, y1 - 0.5, big ? 10.5 : 9.5, '#a3a3a3', { anchor: 'end' });
+    if (sub) side += sans(sub, rx, y2, descSize, '#a3a3a3', { anchor: 'end' });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(title)}">
+<title>${esc(title)}</title><defs><clipPath id="c"><rect width="${tw}" height="${th}" rx="14"/></clipPath></defs>
+<style>${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<g transform="translate(${gx} 0)" clip-path="url(#c)"><rect width="${tw}" height="${th}" fill="#0e0e0e"/>${art(tw, ih)}
+${bold(name, pad, y1, nameSize, '#fff')}${sans(desc, pad, y2, descSize, '#a3a3a3')}${side}</g>
+</svg>`;
+  };
 }
 
-function macosTile(img) {
-  const w = 211, h = 140, p = 76;
-  const s = `${frameOpen(w, h, 'macOS 26 Tahoe Web OS, a browser based liquid glass desktop')}
-<image href="${img}" x="5" y="0" width="201" height="${p}" preserveAspectRatio="xMidYMid slice"/>
-${bottomInfo({ w, h, previewH: p, title: 'macOS 26 web', desc: 'Liquid glass in a browser', meta: 'js', accent: C.violet })}
-${frameClose}`;
-  write('tile-macos.svg', s);
+function kenBurns(img, w, h, dur = 10) {
+  const dx = Math.round(w * 0.11), dy = Math.round(h * 0.1);
+  const css = `@keyframes kb{0%,100%{transform:translate(0,0)}50%{transform:translate(${-dx}px,${-dy}px)}}.kb{animation:kb ${dur}s ease-in-out infinite}`;
+  return {
+    css,
+    out: `<defs><clipPath id="kbclip"><rect width="${w}" height="${h}"/></clipPath></defs><g clip-path="url(#kbclip)"><g class="kb"><image href="${img}" width="${Math.round(w * 1.16)}" height="${Math.round(h * 1.16)}" preserveAspectRatio="xMidYMid slice"/></g></g>`,
+  };
 }
 
-function portfolioTile() {
-  const w = 211, h = 140, p = 76;
-  let lights = '';
-  for (let i = 0; i < 26; i++) {
-    const x = 14 + (i * 37) % 181;
-    const y = 12 + (i * 19) % 34;
-    const col = i % 5 === 0 ? C.orange : i % 3 === 0 ? C.blue : '#f7d58a';
-    lights += `<rect x="${x}" y="${y}" width="2" height="2" fill="${col}" opacity="${0.3 + (i % 4) * 0.12}"/>`;
-  }
-  const s = `${frameOpen(w, h, 'Tokyo balcony portfolio, an interactive nighttime portfolio scene')}
-<rect x="5" y="0" width="201" height="${p}" fill="#07111e"/>
-${lights}
-<path d="M5 51H206M5 62H206" stroke="#44566d" stroke-width="2"/>
-<path d="M23 42V76M62 42V76M101 42V76M140 42V76M179 42V76" stroke="#2b3848" stroke-width="2"/>
-<path d="M132 55C132 45 141 38 153 40C164 42 171 50 170 60C169 70 158 75 146 72C137 70 132 64 132 55Z" fill="#15100e"/>
-<circle cx="163" cy="43" r="10" fill="#17110e"/>
-<path d="M157 36l3-9l7 8m4 1l8-6l-1 11" stroke="#17110e" stroke-width="4" stroke-linejoin="round"/>
-<path d="M132 61C119 59 112 51 116 43" fill="none" stroke="#17110e" stroke-width="6" stroke-linecap="round"/>
-${bottomInfo({ w, h, previewH: p, title: 'Tokyo balcony', desc: 'Interactive portfolio scene', meta: 'webgl', accent: C.blue })}
-${frameClose}`;
-  write('tile-portfolio.svg', s);
+const BIG = { w: 423, h: 192, plate: 58, big: true };
+const SMALL = { w: 211, h: 140, plate: 54, big: false };
+const IMG_BIG = [BIG.w - 10, BIG.h - 4 - BIG.plate];
+const IMG_SMALL = [SMALL.w - 10, SMALL.h - 4 - SMALL.plate];
+
+function palmTile(show) {
+  write('tile-palm.svg', tile({ ...BIG, name: 'Palm', desc: 'Native macOS AI software studio', right: 'rust · macos', sub: 'usepalm.tech', title: 'Palm, native macOS AI software studio. Rust and macOS. usepalm.tech' })({ css: show.css, art: () => show.out }));
 }
 
-function skillsTile() {
-  const w = 211, h = 140, p = 76;
-  const names = ['godot', 'unity', 'unreal', 'three.js'];
-  const cards = names.map((n, i) => {
-    const x = 18 + (i % 2) * 90, y = 13 + Math.floor(i / 2) * 27;
-    return `<rect x="${x}" y="${y}" width="80" height="20" rx="5" fill="#121a23" stroke="#293647"/>
-${mono(n, x + 8, y + 14, 8.6, i === 0 ? C.mint : i === 1 ? C.blue : i === 2 ? C.violet : C.orange)}`;
-  }).join('');
-  const s = `${frameOpen(w, h, 'Awesome gamedev agent skills, portable game development skills for coding agents')}
-<rect x="5" y="0" width="201" height="${p}" fill="#081018"/>
-<path d="M5 67C52 42 99 68 143 43C169 29 187 35 206 24V76H5Z" fill="#0c1b29"/>
-${cards}
-${bottomInfo({ w, h, previewH: p, title: 'agent skills', desc: '74 game-dev skills for agents', meta: 'oss', accent: C.mint })}
-${frameClose}`;
-  write('tile-agent-skills.svg', s);
+function asciiTile(show) {
+  write('tile-ascii.svg', tile({ ...BIG, name: 'ASCII PFP Maker', desc: 'Photos become dense terminal portraits', right: 'python · PIL', sub: 'ascii portraits', title: 'ASCII PFP Maker, photos become dense terminal portraits. Python and PIL.' })({ css: show.css, art: () => show.out }));
 }
 
-function moreTile() {
-  const w = 211, h = 140, p = 76;
-  const s = `${frameOpen(w, h, 'More experiments on the Neonstudio28 repositories tab')}
-<rect x="5" y="0" width="201" height="${p}" fill="#090d12"/>
-<path d="M28 25h60M28 39h112M28 53h86" stroke="#29343f" stroke-width="5" stroke-linecap="round"/>
-<path d="M151 20l24 24l-24 24" fill="none" stroke="${C.orange}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="34" cy="22" r="3" fill="${C.mint}"/><circle cx="34" cy="50" r="3" fill="${C.blue}"/>
-${bottomInfo({ w, h, previewH: p, title: 'experiments', desc: 'Tools, scenes and prototypes', meta: 'github', accent: C.orange })}
-${frameClose}`;
-  write('tile-more.svg', s);
+function macosTile(show) {
+  write('tile-macos.svg', tile({ ...SMALL, name: 'macOS 26 web', desc: 'Liquid glass in a browser', right: 'js', title: 'macOS 26 web, liquid glass in a browser.' })({ css: show.css, art: () => show.out }));
+}
+
+function portfolioTile(show) {
+  write('tile-portfolio.svg', tile({ ...SMALL, name: 'Tokyo balcony', desc: 'Interactive portfolio scene', right: 'webgl', title: 'Tokyo balcony, interactive portfolio scene.' })({ css: show.css, art: () => show.out }));
+}
+
+function skillsTile(show) {
+  write('tile-agent-skills.svg', tile({ ...SMALL, name: 'agent skills', desc: '74 game-dev skills for agents', right: 'oss', title: 'Agent skills, 74 game-dev skills for agents.' })({ css: show.css, art: () => show.out }));
+}
+
+function moreTile(show) {
+  write('tile-more.svg', tile({ ...SMALL, name: 'experiments', desc: 'Renders, tools and prototypes', right: 'github', title: 'More experiments, renders, tools and prototypes.' })({ css: show.css, art: () => show.out }));
 }
 
 
@@ -447,12 +422,38 @@ function cherryTerminalHero() {
 
 hero();
 cherryTerminalHero();
-palmTile(
-  await raster('palm-cold-boot.png', 826, 224, 74),
-  await raster('palm-icon.png', 180, 180, 82),
-);
-asciiTile(await raster('ascii-portrait.png', 826, 224, 72));
-macosTile(await raster('macos26.jpg', 402, 152, 74));
-portfolioTile();
-skillsTile();
-moreTile();
+palmTile(slideshow(
+  await frameSet(['tiles/palm-1.jpg', 'tiles/palm-2.jpg', 'tiles/palm-3.jpg'], ...IMG_BIG, 68),
+  ...IMG_BIG,
+  { hold: 3.2, fade: 0.75 },
+));
+
+asciiTile(slideshow(
+  await frameSet(['tiles/ascii-3.png', 'tiles/ascii-1.png', 'tiles/ascii-2.png'], ...IMG_BIG, 70),
+  ...IMG_BIG,
+  { hold: 2.7, fade: 0.65 },
+));
+
+macosTile(slideshow(
+  await frameSet(['tiles/macos-ui-crop.jpg', 'tiles/macos-1.jpg'], ...IMG_SMALL, 70),
+  ...IMG_SMALL,
+  { hold: 3.1, fade: 0.8 },
+));
+
+portfolioTile(kenBurns(
+  await raster('tiles/tokyo-1.jpg', Math.round(IMG_SMALL[0] * 1.16), Math.round(IMG_SMALL[1] * 1.16), 74),
+  ...IMG_SMALL,
+  11,
+));
+
+skillsTile(kenBurns(
+  await raster('tiles/agent-skills-crop.jpg', Math.round(IMG_SMALL[0] * 1.16), Math.round(IMG_SMALL[1] * 1.16), 70),
+  ...IMG_SMALL,
+  12,
+));
+
+moreTile(kenBurns(
+  await raster('cherry-garden-filled.webp', Math.round(IMG_SMALL[0] * 1.16), Math.round(IMG_SMALL[1] * 1.16), 74),
+  ...IMG_SMALL,
+  10,
+));
