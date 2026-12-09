@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Extract small exact-artwork animation patches used by the terminal hero."""
+"""Build exact-artwork animation layers used by the terminal hero."""
 from pathlib import Path
+import json
 
 import cv2
 import numpy as np
@@ -15,8 +16,34 @@ def write_rgba(path, rgb, alpha):
     Image.fromarray(np.dstack([rgb, alpha.astype(np.uint8)])).save(path)
 
 
+def write_webp(path, rgb):
+    Image.fromarray(rgb).save(path, lossless=True, quality=100, method=6)
+
+
+def inpaint(rgb, mask, radius=3):
+    return cv2.inpaint(rgb.astype(np.uint8), mask.astype(np.uint8), radius, cv2.INPAINT_TELEA)
+
+
+def trim_alpha(crop, alpha, pad=1):
+    ys, xs = np.nonzero(alpha)
+    if not len(xs):
+        return crop, alpha, 0, 0
+    xa, xb = max(0, xs.min() - pad), min(crop.shape[1], xs.max() + pad + 1)
+    ya, yb = max(0, ys.min() - pad), min(crop.shape[0], ys.max() + pad + 1)
+    return crop[ya:yb, xa:xb], alpha[ya:yb, xa:xb], xa, ya
+
+
 def extract_petals(im):
-    coords = [(790, 243), (1086, 413), (1212, 344), (1148, 329), (568, 141), (718, 188)]
+    # Blossom positions inside the cherry canopy. Each extracted sprite is also
+    # inpainted out of the base artwork, so the falling blossom visibly detaches
+    # from the tree instead of merely floating above a static copy.
+    coords = [
+        (790, 243), (1086, 413), (1212, 344), (1148, 329), (568, 141), (718, 188),
+        (560, 140), (820, 155), (880, 260), (1120, 330), (1180, 420), (450, 400), (350, 430),
+    ]
+    base = im.copy()
+    fullmask = np.zeros(im.shape[:2], np.uint8)
+    meta = []
     for idx, (cx, cy) in enumerate(coords):
         radius = 11
         x0, y0 = max(0, cx - radius), max(0, cy - radius)
@@ -27,12 +54,85 @@ def extract_petals(im):
         yy, xx = np.mgrid[0:crop.shape[0], 0:crop.shape[1]]
         dist = ((xx - crop.shape[1] / 2) / (crop.shape[1] / 2)) ** 2 + ((yy - crop.shape[0] / 2) / (crop.shape[0] / 2)) ** 2
         alpha = (alpha * (dist < 1.15)).astype(np.uint8)
-        ys, xs = np.nonzero(alpha)
-        if len(xs):
-            xa, xb = max(0, xs.min() - 1), min(crop.shape[1], xs.max() + 2)
-            ya, yb = max(0, ys.min() - 1), min(crop.shape[0], ys.max() + 2)
-            crop, alpha = crop[ya:yb, xa:xb], alpha[ya:yb, xa:xb]
-        write_rgba(OUT / f'petal-{idx}.png', crop, alpha)
+        fullmask[y0:y1, x0:x1] = np.maximum(fullmask[y0:y1, x0:x1], alpha)
+
+        sprite, sprite_alpha, xa, ya = trim_alpha(crop, alpha)
+        if not sprite_alpha.size:
+            continue
+        file = f'petal-{idx}.png'
+        write_rgba(OUT / file, sprite, sprite_alpha)
+        meta.append({
+            'file': file,
+            'x': x0 + xa,
+            'y': y0 + ya,
+            'w': sprite.shape[1],
+            'h': sprite.shape[0],
+        })
+
+    mask = cv2.dilate(fullmask, np.ones((3, 3), np.uint8), iterations=1)
+    return inpaint(base, mask, 2), meta
+
+
+def extract_wind(im):
+    # Bright foliage/bamboo pixels are lifted out of the painting and inpainted
+    # in the base. The SVG then rotates/translates these exact pixels, producing
+    # wind motion without a second static copy underneath.
+    zones = [
+        ('wind-left', (0, 0, 340, 380)),
+        ('wind-right-top', (1180, 0, 1588, 330)),
+        ('wind-right-mid', (1180, 330, 1588, 760)),
+    ]
+    base = im.copy()
+    fullmask = np.zeros(im.shape[:2], np.uint8)
+    meta = []
+    for name, (x0, y0, x1, y1) in zones:
+        crop = im[y0:y1, x0:x1].copy()
+        hsv = cv2.cvtColor(crop, cv2.COLOR_RGB2HSV)
+        h, s, v = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+        alpha = ((h >= 18) & (h <= 55) & (s > 45) & (v > 60)).astype(np.uint8) * 255
+
+        # Drop isolated noise while preserving thin leaf shapes.
+        count, labels, stats, _ = cv2.connectedComponentsWithStats((alpha > 0).astype(np.uint8), 8)
+        keep = np.zeros_like(alpha)
+        for label in range(1, count):
+            if stats[label, cv2.CC_STAT_AREA] >= 3:
+                keep[labels == label] = 255
+        alpha = keep
+
+        fullmask[y0:y1, x0:x1] = np.maximum(fullmask[y0:y1, x0:x1], alpha)
+        sprite, sprite_alpha, xa, ya = trim_alpha(crop, alpha)
+        file = f'{name}.png'
+        write_rgba(OUT / file, sprite, sprite_alpha)
+        meta.append({
+            'file': file,
+            'x': x0 + xa,
+            'y': y0 + ya,
+            'w': sprite.shape[1],
+            'h': sprite.shape[0],
+            'className': name,
+        })
+
+    mask = cv2.dilate(fullmask, np.ones((3, 3), np.uint8), iterations=1)
+    return inpaint(base, mask, 4), meta
+
+
+def extract_cat_tail(im):
+    # The tail tip is a curved cuff of exact cat pixels. It is cut out, the grass
+    # underneath is inpainted, and the SVG rotates the extracted cuff subtly.
+    x0, y0, x1, y1 = 862, 812, 918, 874
+    crop = im[y0:y1, x0:x1].copy()
+    outer = np.array([(7, 20), (20, 8), (42, 3), (55, 12), (54, 45), (38, 57), (15, 52), (3, 38)], np.int32)
+    inner = np.array([(27, 28), (45, 25), (49, 40), (31, 45)], np.int32)
+    alpha = np.zeros(crop.shape[:2], np.uint8)
+    cv2.fillPoly(alpha, [outer], 255)
+    cv2.fillPoly(alpha, [inner], 0)
+    write_rgba(OUT / 'cat-tail-tip.png', crop, alpha)
+
+    mask = np.zeros(im.shape[:2], np.uint8)
+    mask[y0:y1, x0:x1] = alpha
+    mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=1)
+    base = inpaint(im, mask, 3)
+    return base, {'file': 'cat-tail-tip.png', 'x': x0, 'y': y0, 'w': crop.shape[1], 'h': crop.shape[0]}
 
 
 def dilate3(mask):
@@ -45,8 +145,6 @@ def dilate3(mask):
 
 
 def extract_lantern(im):
-    # Warm lit pixels around the stone lantern, expanded one pixel into the
-    # adjacent lantern stones. The transparent black in inspection views is alpha.
     x0, y0, x1, y1 = 270, 590, 520, 790
     crop = im[y0:y1, x0:x1].copy()
     h, w = crop.shape[:2]
@@ -67,8 +165,6 @@ def extract_lantern(im):
 
 
 def extract_cat_blink(im):
-    # A tiny exact-copy face patch with only the amber iris pixels replaced by
-    # adjacent dark fur tones. It is shown for a few frames during each blink.
     x0, y0, x1, y1 = 930, 705, 1000, 738
     crop = im[y0:y1, x0:x1].copy()
     closed = crop.copy()
@@ -93,40 +189,35 @@ def exterior_black_mask(im):
 
 
 def write_filled_artwork(im):
-    """Fill only the exterior black void with a darkened extension of the scene.
-
-    The foreground artwork is not cropped or moved. A crop of the existing
-    garden is scaled behind those transparent exterior areas so the rectangular
-    terminal window does not show large black holes.
-    """
     h, w = im.shape[:2]
     pil = Image.fromarray(im)
     backdrop = pil.crop((500, 130, 1450, 950)).resize((w, h), Image.Resampling.BILINEAR)
     fill = np.array(backdrop).astype(np.float32)
     fill = (fill - 18) * .78 + 12
     fill = np.clip(np.round(fill / 5) * 5, 0, 255).astype(np.uint8)
-    # The source crop itself contains a few pure-black void pixels. Lift those
-    # to deep forest tones so the rectangular window has no black holes.
     fill = np.maximum(fill, np.array([7, 11, 10], dtype=np.uint8))
 
     mask = exterior_black_mask(im) > 0
     filled = im.copy()
     filled[mask] = fill[mask]
-    Image.fromarray(filled).save(
-        ROOT / 'assets' / 'profile-src' / 'cherry-garden-filled.webp',
-        lossless=True,
-        quality=100,
-        method=6,
-    )
+    write_webp(ROOT / 'assets' / 'profile-src' / 'cherry-garden-filled.webp', filled)
+    return filled
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     im = np.array(Image.open(SRC).convert('RGB'))
-    write_filled_artwork(im)
-    extract_petals(im)
-    extract_lantern(im)
-    extract_cat_blink(im)
+    filled = write_filled_artwork(im)
+
+    base, petals = extract_petals(filled)
+    base, wind = extract_wind(base)
+    base, tail = extract_cat_tail(base)
+    write_webp(ROOT / 'assets' / 'profile-src' / 'cherry-garden-motion-base.webp', base)
+
+    extract_lantern(filled)
+    extract_cat_blink(filled)
+    manifest = {'petals': petals, 'wind': wind, 'tail': tail}
+    (OUT / 'manifest.json').write_text(json.dumps(manifest, indent=2, default=int))
 
 
 if __name__ == '__main__':
