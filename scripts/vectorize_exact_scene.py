@@ -10,14 +10,14 @@ import math
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'assets' / 'profile-src' / 'exact-cherry'
 REFERENCE = ROOT / 'assets' / 'profile-src' / 'cherry-bamboo-cat.webp'
 OUT = ROOT / 'assets' / 'profile' / 'cherry-bamboo-cat-animated.svg'
 SCALE = 4
-COLOR_STEP = 4
+COLOR_STEP = 8
 LOW_W = 358
 LOW_H = 274
 
@@ -171,6 +171,41 @@ def prepare_layer(layer):
             if index < 0:
                 arr[y, x, 3] = 0
 
+    # Hundreds of tiny connected clusters are visually useful but expensive for
+    # GitHub/browser SVG compositing. Keep the granular look by assigning
+    # scattered clusters to a small number of deterministic motion cohorts.
+    cohort_target = 48 if layer['name'] == 'cherry-canopy' else 12
+    cohort_count = min(cohort_target, len(elements))
+
+    def scatter_score(element):
+        return (
+            math.sin(element['cx'] * 12.9898 + element['cy'] * 78.233 + element['index'] * 4.123)
+            * 43758.5453
+        ) % 1
+
+    ranked = sorted(elements, key=scatter_score)
+    cohort_of = {}
+    representatives = {}
+    for rank, element in enumerate(ranked):
+        cohort = rank % cohort_count
+        cohort_of[element['index']] = cohort
+        representatives.setdefault(cohort, element)
+
+    for y in range(h):
+        for x in range(w):
+            index = element_at[y, x]
+            element_at[y, x] = cohort_of.get(index, -1) if index >= 0 else -1
+
+    elements = [
+        {
+            'index': cohort,
+            'count': sum(item['count'] for item in elements if cohort_of[item['index']] == cohort),
+            'cx': representatives[cohort]['cx'],
+            'cy': representatives[cohort]['cy'],
+        }
+        for cohort in range(cohort_count)
+    ]
+
     return {
         'name': layer['name'],
         'image': Image.fromarray(arr),
@@ -179,6 +214,52 @@ def prepare_layer(layer):
         'element_at': element_at,
         'elements': elements,
     }
+
+
+def extract_tail(arr):
+    source = arr.copy()
+    polygon = [
+        (190, 181), (192, 178), (198, 174), (209, 174), (218, 177),
+        (217, 181), (213, 185), (203, 187), (194, 186), (189, 183),
+    ]
+    mask_image = Image.new('L', (arr.shape[1], arr.shape[0]), 0)
+    ImageDraw.Draw(mask_image).polygon(polygon, fill=255)
+    inside = np.array(mask_image) > 0
+    hue, saturation, value = rgb_to_hsv(arr)
+    yy, xx = np.mgrid[0:arr.shape[0], 0:arr.shape[1]]
+    tail = (
+        inside
+        & (xx < 213)
+        & ~((hue >= 45) & (hue <= 145) & (saturation > .12))
+        & ~((hue > 280) & (saturation > .15))
+        & ~((xx < 195) & (yy >= 179))
+    )
+
+    ys, xs = np.where(tail)
+    x0, x1 = xs.min(), xs.max() + 1
+    y0, y1 = ys.min(), ys.max() + 1
+    sprite = np.zeros((y1 - y0, x1 - x0, 4), dtype=np.uint8)
+    sprite[tail[y0:y1, x0:x1]] = arr[y0:y1, x0:x1][tail[y0:y1, x0:x1]]
+
+    filled = arr.copy()
+    for y, x in zip(ys, xs):
+        filled[y, x] = source[max(0, y - 8), x]
+    return filled, Image.fromarray(sprite), (x0, y0)
+
+
+def repair_cat_face(arr):
+    repaired = arr.copy()
+    source = arr.copy()
+    for ex, ey in [(211, 152), (218, 153)]:
+        for y in range(ey - 1, ey + 5):
+            for x in range(ex - 1, ex + 5):
+                repaired[y, x] = source[y - 5, x]
+        lash_y = ey + 2
+        for x in range(ex, ex + 4):
+            repaired[lash_y, x, :3] = (28, 24, 22)
+        repaired[lash_y + 1, ex, :3] = (32, 27, 24)
+        repaired[lash_y + 1, ex + 3, :3] = (32, 27, 24)
+    return repaired
 
 
 def composite_static_base(prepared):
@@ -199,7 +280,9 @@ def composite_static_base(prepared):
         moving_mask[y0:y1, x0:x1] |= alpha[:y1 - y0, :x1 - x0]
 
     hybrid[moving_mask] = clean_arr[moving_mask]
-    return Image.fromarray(hybrid)
+    hybrid, tail_sprite, tail_offset = extract_tail(hybrid)
+    hybrid = repair_cat_face(hybrid)
+    return Image.fromarray(hybrid), (tail_sprite, tail_offset)
 
 
 def lantern_brightness_images(base):
@@ -251,12 +334,38 @@ def motion_style(name, index, gx, gy):
     )
 
 
+def cat_eye_geometry():
+    iris = []
+    pupils = []
+    glints = []
+    for ex, ey in [(211, 152), (218, 153)]:
+        iris.extend([
+            (ex + 1, ey), (ex + 2, ey),
+            (ex, ey + 1), (ex + 1, ey + 1), (ex + 2, ey + 1), (ex + 3, ey + 1),
+            (ex, ey + 2), (ex + 1, ey + 2), (ex + 2, ey + 2), (ex + 3, ey + 2),
+            (ex + 1, ey + 3), (ex + 2, ey + 3),
+        ])
+        pupils.extend((ex + 2, ey + step) for step in (1, 2, 3))
+        glints.append((ex + 1, ey + 1))
+
+    def path_for(cells):
+        return ''.join(f'M{x} {y}h1v1h-1z' for x, y in cells)
+
+    return (
+        f'<g class="catEyesOpen">'
+        f'<path fill="#cd701d" d="{path_for(iris)}"/>'
+        f'<path fill="#0d0a08" d="{path_for(pupils)}"/>'
+        f'<path fill="#ffce5b" d="{path_for(glints)}"/>'
+        f'</g>'
+    )
+
+
 def main():
     meta = json.loads((SRC / 'layers.json').read_text())
     ordered = sorted(meta['layers'], key=lambda l: l['name'] == 'cherry-canopy')
     prepared = [prepare_layer(layer) for layer in ordered]
 
-    base = composite_static_base(prepared)
+    base, (tail_sprite, tail_offset) = composite_static_base(prepared)
     static_paths = render_paths(vectorize(base), 'all')
     core_dim_image, cast_dim_image = lantern_brightness_images(base)
     cast_dim_paths = render_paths(vectorize(cast_dim_image), 'all')
@@ -280,6 +389,24 @@ def main():
             gy = layer['oy'] + element['cy']
             style = motion_style(layer['name'], index, gx, gy)
             moving.append(f'<g class="element" style="{style}">{paths}</g>')
+
+    tail_ox, tail_oy = tail_offset
+    tail_layers = vectorize(
+        tail_sprite,
+        tail_ox,
+        tail_oy,
+        classifier=lambda x, y, ox=tail_ox: 0 if ox + x < 199 else (1 if ox + x < 207 else 2),
+    )
+    tail_styles = [
+        '--liftA:-.9px;--liftB:-2.1px;--liftC:-1.2px;--delay:-.22s',
+        '--liftA:-.6px;--liftB:-1.35px;--liftC:-.8px;--delay:-.1s',
+        '--liftA:-.3px;--liftB:-.7px;--liftC:-.45px;--delay:0s',
+    ]
+    tail_parts = []
+    for band in (2, 1, 0):
+        paths = render_paths(tail_layers, band)
+        if paths:
+            tail_parts.append(f'<g class="tailSegment" style="{tail_styles[band]}">{paths}</g>')
 
     blossom_defs = []
     for i, blossom in enumerate(meta['blossoms']):
@@ -317,6 +444,10 @@ def main():
   @keyframes elementSway{{0%,100%{{transform:translate(0,0)}}31%{{transform:translate(var(--ax),var(--ay))}}68%{{transform:translate(var(--bx),var(--by))}}}}
   .falling{{opacity:0;animation:fall var(--dur) linear var(--delay) infinite;transform-box:fill-box;transform-origin:center}}
   @keyframes fall{{0%{{opacity:0;transform:translate(0,0)}}6%{{opacity:.95}}74%{{opacity:.88}}100%{{opacity:0;transform:translate(var(--sway),212px)}}}}
+  .tailSegment{{animation:tailLift 4.8s ease-in-out infinite;animation-delay:var(--delay)}}
+  @keyframes tailLift{{0%,100%{{transform:translate(0,0)}}22%{{transform:translate(.15px,var(--liftA))}}48%{{transform:translate(.55px,var(--liftB))}}74%{{transform:translate(.2px,var(--liftC))}}}}
+  .catEyesOpen{{animation:catBlink 6.8s ease-in-out infinite}}
+  @keyframes catBlink{{0%,85%,93%,100%{{opacity:1}}88%,90.5%{{opacity:0}}}}
   .lanternCastDim{{opacity:0;animation:castFlicker 3.8s ease-in-out infinite}}
   .lanternCoreDim{{opacity:0;animation:coreFlicker 3.8s ease-in-out infinite}}
   @keyframes castFlicker{{0%,100%{{opacity:.34}}11%{{opacity:0}}19%{{opacity:.22}}37%{{opacity:.02}}46%{{opacity:.18}}63%{{opacity:.06}}74%{{opacity:.86}}86%{{opacity:0}}}}
@@ -327,6 +458,8 @@ def main():
 <g class="lanternCastDim">{cast_dim_paths}</g>
 <g class="lanternCoreDim">{core_dim_paths}</g>
 {chr(10).join(moving)}
+{chr(10).join(tail_parts)}
+{cat_eye_geometry()}
 {chr(10).join(falling)}
 </svg>'''
     OUT.write_text(svg)
